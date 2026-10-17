@@ -53,9 +53,9 @@ describe('travel API public journeys', () => {
     expect(await response.json()).toMatchObject([{ slug: 'kyoto', country: 'Japon' }]);
     expect((await call('/v1/destinations?locale=invalid')).status).toBe(400);
   });
-  it('rejects unauthenticated trip writes and invalid browser origins', async () => {
+  it('rejects invalid trip inputs and invalid browser origins', async () => {
     const { app, call } = fixture();
-    expect((await call('/v1/trips', 'POST', {})).status).toBe(401);
+    expect((await call('/v1/trips', 'POST', {})).status).toBe(400);
     const response = await app.request('/v1/auth/register', {
       method: 'POST',
       headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' },

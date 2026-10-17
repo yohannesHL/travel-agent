@@ -2,7 +2,7 @@ import type { Booking, Trip } from '@travel/contracts';
 import { and, eq, gt, lte, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import type { Repository, StoredUser } from '../repository';
+import type { Owner, Repository, StoredUser } from '../repository';
 import {
   bookings,
   reservationOffers,
@@ -16,25 +16,47 @@ import {
 export function createPostgresRepository(url: string): Repository {
   const client = postgres(url, { max: 10 });
   const db = drizzle(client);
+  const owned = (table: typeof trips | typeof reservationOffers, owner: Owner) =>
+    typeof owner === 'string' ? eq(table.userId, owner) : eq(table.guestHash, owner.guestHash);
+  const ownership = (owner: Owner) =>
+    typeof owner === 'string'
+      ? { userId: owner, guestHash: null }
+      : { userId: null, guestHash: owner.guestHash };
   return {
-    async saveOffers(userId, offers) {
+    async claimGuest(guestHash, userId) {
+      await db.transaction(async (tx) => {
+        await tx
+          .update(reservationOffers)
+          .set({ userId, guestHash: null })
+          .where(eq(reservationOffers.guestHash, guestHash));
+        await tx
+          .update(trips)
+          .set({
+            userId,
+            guestHash: null,
+            data: sql`jsonb_set(${trips.data}, '{userId}', to_jsonb(${userId}::text))`,
+          })
+          .where(eq(trips.guestHash, guestHash));
+      });
+    },
+    async saveOffers(owner, offers) {
       await db.delete(reservationOffers).where(lte(reservationOffers.expiresAt, new Date()));
       if (offers.length)
         await db.insert(reservationOffers).values(
           offers.map((offer) => ({
             id: offer.id,
-            userId,
+            ...ownership(owner),
             expiresAt: new Date(offer.expiresAt),
             data: offer,
           })),
         );
     },
-    async offer(id, userId) {
+    async offer(id, owner) {
       return (
         await db
           .select()
           .from(reservationOffers)
-          .where(and(eq(reservationOffers.id, id), eq(reservationOffers.userId, userId)))
+          .where(and(eq(reservationOffers.id, id), owned(reservationOffers, owner)))
           .limit(1)
       )[0]?.data;
     },
@@ -161,25 +183,33 @@ export function createPostgresRepository(url: string): Repository {
     async deleteSession(hash) {
       await db.delete(sessions).where(eq(sessions.hash, hash));
     },
-    async trips(userId) {
-      return (await db.select().from(trips).where(eq(trips.userId, userId)))
+    async trips(owner) {
+      return (await db.select().from(trips).where(owned(trips, owner)))
         .map((row) => row.data)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
-    async trip(id, userId) {
+    async trip(id, owner) {
       return (
         await db
           .select()
           .from(trips)
-          .where(and(eq(trips.id, id), eq(trips.userId, userId)))
+          .where(and(eq(trips.id, id), owned(trips, owner)))
           .limit(1)
       )[0]?.data;
     },
-    async saveTrip(trip: Trip) {
-      await db
+    async saveTrip(trip: Trip, owner?: Owner) {
+      const identity = owner ?? trip.userId;
+      if (!identity) throw new Error('Trip owner is required.');
+      const saved = await db
         .insert(trips)
-        .values({ id: trip.id, userId: trip.userId, data: trip })
-        .onConflictDoUpdate({ target: trips.id, set: { data: trip } });
+        .values({ id: trip.id, ...ownership(identity), data: trip })
+        .onConflictDoUpdate({
+          target: trips.id,
+          set: { data: trip },
+          setWhere: owned(trips, identity),
+        })
+        .returning({ id: trips.id });
+      return saved.length > 0;
     },
     async bookings(userId) {
       return (await db.select().from(bookings).where(eq(bookings.userId, userId))).map(

@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
@@ -14,6 +15,7 @@ import {
 import { Body, Button, ErrorMessage, Field, Loading, Screen, styles, Title } from '../../src/ui';
 
 export default function Account() {
+  const { checkoutId } = useLocalSearchParams<{ checkoutId?: string }>();
   const { t } = useTranslation();
   const locale = useLocale();
   const user = useUser();
@@ -33,6 +35,12 @@ export default function Account() {
       setPassword('');
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
       queryClient.setQueryData(['me'], account);
+      if (
+        checkoutId &&
+        /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(checkoutId)
+      ) {
+        router.replace({ pathname: '/checkout/[id]', params: { id: checkoutId } });
+      }
     },
   });
   const logout = useMutation({

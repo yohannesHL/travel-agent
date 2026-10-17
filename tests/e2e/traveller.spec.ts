@@ -54,3 +54,28 @@ test('catalogue search has an honest empty state', async ({ page }) => {
   await page.getByRole('button', { name: 'Explore journeys' }).click();
   await expect(page.getByText('No journeys match your search. Try another place.')).toBeVisible();
 });
+
+test('guest can plan and save an itinerary before signing in', async ({ page }) => {
+  await page.goto('/destinations/bali');
+  await page.getByRole('button', { name: 'Create my itinerary' }).click();
+  await expect(page).toHaveURL(/\/trips\/[a-f0-9-]+$/);
+  const tripUrl = page.url();
+  await page.getByLabel('Notes for your journey').fill('Guest plan saved before purchase.');
+  await page.getByRole('button', { name: 'Save notes' }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved.');
+  await page.reload();
+  await expect(page.getByLabel('Notes for your journey')).toHaveValue(
+    'Guest plan saved before purchase.',
+  );
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await page.getByLabel('Your name').fill('Guest Planner');
+  await page.getByLabel('Email address').fill(`planner-${randomUUID()}@example.test`);
+  await page.getByLabel('Password', { exact: true }).fill('guest-planner-password');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page).toHaveURL('/trips');
+  await page.goto(tripUrl);
+  await expect(page.getByLabel('Notes for your journey')).toHaveValue(
+    'Guest plan saved before purchase.',
+  );
+});

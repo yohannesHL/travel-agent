@@ -30,6 +30,7 @@ type Options = {
   baseUrl: string;
   token?: () => string | null | Promise<string | null>;
   mobile?: boolean;
+  guestToken?: () => string | Promise<string>;
   fetch?: typeof fetch;
 };
 export function createApiClient(options: Options) {
@@ -44,6 +45,8 @@ export function createApiClient(options: Options) {
     if (options.mobile) headers.set('X-Client', 'mobile');
     const token = await options.token?.();
     if (token) headers.set('Authorization', `Bearer ${token}`);
+    const guestToken = await options.guestToken?.();
+    if (guestToken) headers.set('X-Guest-Token', guestToken);
     let response: Response;
     try {
       response = await fetcher(`${options.baseUrl.replace(/\/$/, '')}/v1${path}`, {

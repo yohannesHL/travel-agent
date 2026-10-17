@@ -5,32 +5,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
-import { api, queryClient, useLocale, useUser } from '../../src/lib';
+import { api, queryClient, useLocale } from '../../src/lib';
 import { Body, Button, ErrorMessage, Field, Loading, Screen, styles, Title } from '../../src/ui';
 
 export default function TripPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const user = useUser();
-  const { t } = useTranslation();
-  const router = useRouter();
   const trip = useQuery({
     queryKey: ['trip', id],
     queryFn: () => api.trip(id),
-    enabled: !!user.data,
   });
-  if (user.isPending)
-    return (
-      <Screen>
-        <Loading />
-      </Screen>
-    );
-  if (!user.data)
-    return (
-      <Screen>
-        <ErrorMessage error={user.error} />
-        <Button title={t('signIn')} onPress={() => router.push('/(tabs)/account')} />
-      </Screen>
-    );
   if (trip.isPending)
     return (
       <Screen>

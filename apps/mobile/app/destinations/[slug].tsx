@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Text } from 'react-native';
-import { api, queryClient, useLocale, useUser } from '../../src/lib';
+import { api, queryClient, useLocale } from '../../src/lib';
 import { Body, Button, ErrorMessage, Field, Loading, Screen, styles, Title } from '../../src/ui';
 
 export default function Destination() {
@@ -12,7 +12,6 @@ export default function Destination() {
   const router = useRouter();
   const { t } = useTranslation();
   const locale = useLocale();
-  const user = useUser();
   const [startDate, setStartDate] = useState(
     new Date(Date.now() + 86400_000).toISOString().slice(0, 10),
   );
@@ -68,35 +67,26 @@ export default function Destination() {
           })
         }
       />
-      {user.data ? (
-        <>
-          <Field
-            label={`${t('startDate')} (YYYY-MM-DD)`}
-            value={startDate}
-            onChangeText={setStartDate}
-            autoCapitalize="none"
-            maxLength={10}
-          />
-          <Field
-            label={t('travellers')}
-            value={travellers}
-            onChangeText={setTravellers}
-            keyboardType="number-pad"
-            maxLength={2}
-          />
-          <Button
-            title={create.isPending ? t('loading') : t('createTrip')}
-            disabled={create.isPending}
-            onPress={() => create.mutate()}
-          />
-        </>
-      ) : (
-        <>
-          <Body>{t('signInFirst')}</Body>
-          <Button title={t('signIn')} onPress={() => router.push('/(tabs)/account')} />
-        </>
-      )}
-      <ErrorMessage error={create.error ?? user.error} />
+      <Field
+        label={`${t('startDate')} (YYYY-MM-DD)`}
+        value={startDate}
+        onChangeText={setStartDate}
+        autoCapitalize="none"
+        maxLength={10}
+      />
+      <Field
+        label={t('travellers')}
+        value={travellers}
+        onChangeText={setTravellers}
+        keyboardType="number-pad"
+        maxLength={2}
+      />
+      <Button
+        title={create.isPending ? t('loading') : t('createTrip')}
+        disabled={create.isPending}
+        onPress={() => create.mutate()}
+      />
+      <ErrorMessage error={create.error} />
     </Screen>
   );
 }

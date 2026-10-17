@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Reservation, ReservationOffer, Trip } from '@travel/contracts';
 import { expect, it, vi } from 'vitest';
 import { createApp } from './app';
+import { createToken, hashToken } from './auth';
 import { createPostgresRepository } from './db/postgres-repository';
 import type { ReservationProvider } from './integrations/reservations';
 import { bookingProvider, demoContent } from './providers';
@@ -51,26 +52,20 @@ it.skipIf(!databaseUrl)(
       });
     let app = makeApp();
     let token = '';
+    const guestToken = createToken();
     const call = (path: string, method = 'GET', data?: unknown) =>
       app.request(`/v1${path}`, {
         method,
         headers: {
           'Content-Type': 'application/json',
           'X-Client': 'mobile',
+          'X-Guest-Token': guestToken,
           Authorization: `Bearer ${token}`,
         },
         ...(data ? { body: JSON.stringify(data) } : {}),
       });
     try {
       const email = `${randomUUID()}@example.test`;
-      const signup = await call('/auth/register', 'POST', {
-        name: 'Persistence Test',
-        email,
-        password: 'postgres-test-password',
-      });
-      expect(signup.status).toBe(201);
-      const session = await signup.json();
-      token = session.token;
       const created = await call('/trips', 'POST', {
         destinationSlug: 'kyoto',
         startDate: '2099-10-01',
@@ -84,6 +79,33 @@ it.skipIf(!databaseUrl)(
       await repository.close();
       repository = createPostgresRepository(databaseUrl);
       app = makeApp();
+      expect((await call('/auth/me')).status).toBe(401);
+      expect(await (await call(`/trips/${trip.id}`)).json()).toMatchObject({
+        userId: null,
+        notes: 'Survives a restart.',
+      });
+      expect((await call(`/offers/${offer.id}`)).status).toBe(200);
+      const signup = await call('/auth/register', 'POST', {
+        name: 'Persistence Test',
+        email,
+        password: 'postgres-test-password',
+      });
+      expect(signup.status).toBe(201);
+      const session = await signup.json();
+      token = session.token;
+      expect(await repository.trips({ guestHash: hashToken(guestToken) })).toEqual([]);
+      expect(
+        await repository.saveTrip(
+          { ...trip, notes: 'Stale guest write' },
+          { guestHash: hashToken(guestToken) },
+        ),
+      ).toBe(false);
+      expect(
+        await repository.offer(offer.id, { guestHash: hashToken(guestToken) }),
+      ).toBeUndefined();
+      expect(await (await call(`/trips/${trip.id}`)).json()).toMatchObject({
+        userId: session.user.id,
+      });
       expect((await call('/auth/me')).status).toBe(200);
       expect(await (await call(`/trips/${trip.id}`)).json()).toMatchObject({
         notes: 'Survives a restart.',
@@ -130,6 +152,7 @@ it.skipIf(!databaseUrl)(
       expect((await call('/staff/reservations')).status).toBe(200);
       await call('/auth/logout', 'POST', {});
       expect((await call('/auth/me')).status).toBe(401);
+      expect((await call(`/trips/${trip.id}`)).status).toBe(404);
     } finally {
       await repository.close();
     }

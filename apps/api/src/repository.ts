@@ -7,10 +7,14 @@ import type {
   User,
 } from '@travel/contracts';
 
+export type Owner = string | { guestHash: string };
+const sameOwner = (a: Owner, b: Owner) =>
+  typeof a === 'string' ? a === b : typeof b !== 'string' && a.guestHash === b.guestHash;
 export type StoredUser = User & { passwordHash: string };
 export interface Repository {
-  saveOffers(userId: string, offers: ReservationOffer[]): Promise<void>;
-  offer(id: string, userId: string): Promise<ReservationOffer | undefined>;
+  claimGuest(guestHash: string, userId: string): Promise<void>;
+  saveOffers(owner: Owner, offers: ReservationOffer[]): Promise<void>;
+  offer(id: string, owner: Owner): Promise<ReservationOffer | undefined>;
   reservations(userId?: string): Promise<Reservation[]>;
   reservation(id: string): Promise<Reservation | undefined>;
   addReservation(record: Reservation): Promise<{ created: boolean; record: Reservation }>;
@@ -27,9 +31,9 @@ export interface Repository {
   addSession(hash: string, userId: string, expiresAt: Date): Promise<void>;
   sessionUser(hash: string): Promise<User | undefined>;
   deleteSession(hash: string): Promise<void>;
-  trips(userId: string): Promise<Trip[]>;
-  trip(id: string, userId: string): Promise<Trip | undefined>;
-  saveTrip(trip: Trip): Promise<void>;
+  trips(owner: Owner): Promise<Trip[]>;
+  trip(id: string, owner: Owner): Promise<Trip | undefined>;
+  saveTrip(trip: Trip, owner?: Owner): Promise<boolean>;
   bookings(userId: string): Promise<Booking[]>;
   bookingForTrip(tripId: string, userId: string): Promise<Booking | undefined>;
   addBooking(booking: Booking): Promise<Booking>;
@@ -37,17 +41,16 @@ export interface Repository {
 }
 
 export class MemoryRepository implements Repository {
-  private offers = new Map<string, { userId: string; offer: ReservationOffer }>();
+  private offers = new Map<string, { owner: Owner; offer: ReservationOffer }>();
   private reservationRecords = new Map<string, Reservation>();
-  async saveOffers(userId: string, offers: ReservationOffer[]) {
+  async saveOffers(owner: Owner, offers: ReservationOffer[]) {
     for (const [key, value] of this.offers)
       if (Date.parse(value.offer.expiresAt) <= Date.now()) this.offers.delete(key);
-    for (const offer of offers)
-      this.offers.set(offer.id, { userId, offer: structuredClone(offer) });
+    for (const offer of offers) this.offers.set(offer.id, { owner, offer: structuredClone(offer) });
   }
-  async offer(id: string, userId: string) {
+  async offer(id: string, owner: Owner) {
     const record = this.offers.get(id);
-    return record?.userId === userId ? structuredClone(record.offer) : undefined;
+    return record && sameOwner(record.owner, owner) ? structuredClone(record.offer) : undefined;
   }
   async reservations(userId?: string) {
     return structuredClone(
@@ -76,6 +79,17 @@ export class MemoryRepository implements Repository {
   private users = new Map<string, StoredUser>();
   private sessions = new Map<string, { userId: string; expiresAt: Date }>();
   private tripRecords = new Map<string, Trip>();
+  private tripOwners = new Map<string, Owner>();
+  async claimGuest(guestHash: string, userId: string) {
+    for (const record of this.offers.values())
+      if (sameOwner(record.owner, { guestHash })) record.owner = userId;
+    for (const [id, owner] of this.tripOwners)
+      if (sameOwner(owner, { guestHash })) {
+        this.tripOwners.set(id, userId);
+        const trip = this.tripRecords.get(id);
+        if (trip) trip.userId = userId;
+      }
+  }
   private bookingRecords = new Map<string, Booking>();
   async requests(userId?: string) {
     return structuredClone(
@@ -131,17 +145,27 @@ export class MemoryRepository implements Repository {
   async deleteSession(hash: string) {
     this.sessions.delete(hash);
   }
-  async trips(userId: string) {
+  async trips(owner: Owner) {
     return structuredClone(
-      [...this.tripRecords.values()].filter((item) => item.userId === userId).reverse(),
+      [...this.tripRecords.values()]
+        .filter((item) => sameOwner(this.tripOwners.get(item.id) ?? '', owner))
+        .reverse(),
     );
   }
-  async trip(id: string, userId: string) {
+  async trip(id: string, owner: Owner) {
     const trip = this.tripRecords.get(id);
-    return trip?.userId === userId ? structuredClone(trip) : undefined;
+    return trip && sameOwner(this.tripOwners.get(id) ?? '', owner)
+      ? structuredClone(trip)
+      : undefined;
   }
-  async saveTrip(trip: Trip) {
+  async saveTrip(trip: Trip, owner?: Owner) {
+    const identity = owner ?? trip.userId;
+    if (!identity) throw new Error('Trip owner is required.');
+    const previousOwner = this.tripOwners.get(trip.id);
+    if (previousOwner && !sameOwner(previousOwner, identity)) return false;
+    this.tripOwners.set(trip.id, identity);
     this.tripRecords.set(trip.id, structuredClone(trip));
+    return true;
   }
   async bookings(userId: string) {
     return structuredClone(

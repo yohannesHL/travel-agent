@@ -3,14 +3,13 @@ import { formatMoney } from '@travel/i18n';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, ErrorMessage, Loading, nextDate, queryClient, useLocale, useUser } from '../lib';
+import { api, ErrorMessage, Loading, nextDate, queryClient, useLocale } from '../lib';
 
 export function DestinationPage() {
   const { slug = '' } = useParams();
   const { t } = useTranslation();
   const locale = useLocale();
   const navigate = useNavigate();
-  const user = useUser();
   const destination = useQuery({
     queryKey: ['destination', slug, locale],
     queryFn: () => api.destination(slug, locale),
@@ -100,20 +99,11 @@ export function DestinationPage() {
                 required
               />
             </div>
-            {user.data ? (
-              <button className="button wide" type="submit" disabled={create.isPending}>
-                {create.isPending ? t('loading') : t('createTrip')}
-                <ArrowRight size={18} aria-hidden="true" />
-              </button>
-            ) : (
-              <Link
-                className="button wide"
-                to={`/account?returnTo=${encodeURIComponent(`/destinations/${slug}`)}`}
-              >
-                {t('loginToPlan')}
-              </Link>
-            )}
-            <ErrorMessage error={create.error ?? user.error} />
+            <button className="button wide" type="submit" disabled={create.isPending}>
+              {create.isPending ? t('loading') : t('createTrip')}
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+            <ErrorMessage error={create.error} />
           </form>
           <Link
             className="button secondary wide"

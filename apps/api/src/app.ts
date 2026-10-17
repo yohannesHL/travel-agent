@@ -20,10 +20,18 @@ import { registerFlightRoutes } from './flight-routes';
 import type { FlightShoppingProvider } from './integrations/flights';
 import type { ReservationProvider } from './integrations/reservations';
 import { AppError, type BookingProvider, type ContentProvider } from './providers';
-import type { Repository } from './repository';
+import type { Owner, Repository } from './repository';
 import { registerReservationRoutes } from './reservation-routes';
 
-export type Env = { Variables: { user: User | undefined; token: string | undefined } };
+export type Env = {
+  Variables: {
+    user: User | undefined;
+    token: string | undefined;
+    guestHash: string | undefined;
+    owner: () => Owner;
+  };
+};
+export const owner = (c: Context<Env>) => c.get('owner')();
 type Options = {
   repository: Repository;
   content: ContentProvider;
@@ -70,7 +78,7 @@ export function createApp({
     cors({
       origin: (origin) => (origins.includes(origin) ? origin : ''),
       credentials: true,
-      allowHeaders: ['Content-Type', 'Authorization', 'X-Client'],
+      allowHeaders: ['Content-Type', 'Authorization', 'X-Client', 'X-Guest-Token'],
       allowMethods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
     }),
   );
@@ -90,7 +98,12 @@ export function createApp({
         throw new AppError('forbidden_origin', 'Origin is not allowed.', 403);
       if (!c.req.header('Content-Type')?.startsWith('application/json'))
         throw new AppError('invalid_input', 'Expected application/json.');
-      if (getCookie(c, 'travel_session') && !c.req.header('Authorization') && !origin)
+      if (
+        (getCookie(c, 'travel_session') || getCookie(c, 'travel_guest')) &&
+        !c.req.header('Authorization') &&
+        !c.req.header('X-Guest-Token') &&
+        !origin
+      )
         throw new AppError('forbidden_origin', 'A browser session requires an Origin header.', 403);
     }
     const authorization = c.req.header('Authorization');
@@ -99,6 +112,26 @@ export function createApp({
       : getCookie(c, 'travel_session');
     c.set('token', token);
     c.set('user', token ? await repository.sessionUser(hashToken(token)) : undefined);
+    let guestToken = c.req.header('X-Guest-Token') ?? getCookie(c, 'travel_guest');
+    if (guestToken && !/^[a-f0-9]{64}$/.test(guestToken))
+      throw new AppError('invalid_input', 'Invalid guest session.');
+    c.set('guestHash', guestToken ? hashToken(guestToken) : undefined);
+    c.set('owner', () => {
+      const account = c.get('user');
+      if (account) return account.id;
+      if (!guestToken) {
+        guestToken = createToken();
+        setCookie(c, 'travel_guest', guestToken, {
+          httpOnly: true,
+          secure: production,
+          sameSite: 'Lax',
+          path: '/',
+          maxAge: 30 * 86400,
+        });
+        c.set('guestHash', hashToken(guestToken));
+      }
+      return { guestHash: hashToken(guestToken) };
+    });
     await next();
   });
   app.onError((error, c) => {
@@ -124,6 +157,9 @@ export function createApp({
   });
 
   async function session(c: Context<Env>, account: User, created = false) {
+    const guestHash = c.get('guestHash');
+    if (guestHash) await repository.claimGuest(guestHash, account.id);
+    deleteCookie(c, 'travel_guest', { path: '/', secure: production, sameSite: 'Lax' });
     const token = createToken();
     await repository.addSession(
       hashToken(token),
@@ -202,9 +238,9 @@ export function createApp({
     if (!destination) throw new AppError('not_found', 'Destination not found.', 404);
     return c.json(destination);
   });
-  app.get('/v1/trips', async (c) => c.json(await repository.trips(user(c).id)));
+  app.get('/v1/trips', async (c) => c.json(await repository.trips(owner(c))));
   app.post('/v1/trips', async (c) => {
-    const account = user(c);
+    const identity = owner(c);
     const input = createTripSchema.parse(await c.req.json());
     if (input.startDate < new Date().toISOString().slice(0, 10))
       throw new AppError('past_date', 'Departure must be today or in the future.');
@@ -215,7 +251,7 @@ export function createApp({
     const fr = input.locale === 'fr';
     const trip: Trip = {
       id: randomUUID(),
-      userId: account.id,
+      userId: typeof identity === 'string' ? identity : null,
       ...input,
       title: destination.name,
       notes: '',
@@ -236,12 +272,12 @@ export function createApp({
         ],
       })),
     };
-    await repository.saveTrip(trip);
+    await repository.saveTrip(trip, identity);
     return c.json(trip, 201);
   });
   async function ownedTrip(c: Context<Env>) {
     const id = z.uuid().parse(c.req.param('id'));
-    const trip = await repository.trip(id, user(c).id);
+    const trip = await repository.trip(id, owner(c));
     if (!trip) throw new AppError('not_found', 'Trip not found.', 404);
     return trip;
   }
@@ -258,7 +294,8 @@ export function createApp({
         'Itinerary days must keep their original count and order.',
       );
     const updated = { ...trip, ...input };
-    await repository.saveTrip(updated);
+    if (!(await repository.saveTrip(updated, owner(c))))
+      throw new AppError('not_found', 'Trip not found.', 404);
     return c.json(updated);
   });
   registerFlightRoutes(app, flightShopping);

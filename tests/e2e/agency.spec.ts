@@ -4,9 +4,7 @@ import { expect, test } from '@playwright/test';
 const staffUrl = `http://127.0.0.1:${process.env.E2E_STAFF_PORT ?? '5197'}`;
 const apiUrl = `http://127.0.0.1:${process.env.E2E_API_PORT ?? '4027'}`;
 
-test('homepage flight search survives sign-up and one-way swap omits a return date', async ({
-  page,
-}) => {
+test('guest flight search is public and sign-up only occurs at checkout', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Destination', { exact: true }).fill('NBO');
   await page.getByLabel('Swap departure and destination').click();
@@ -16,12 +14,6 @@ test('homepage flight search survives sign-up and one-way swap omits a return da
   await expect(page.getByLabel('Return date', { exact: true })).toHaveCount(0);
   await page.getByLabel('Departure date', { exact: true }).fill('2099-04-01');
   await page.getByRole('button', { name: 'Find flights', exact: true }).click();
-  await expect(page).toHaveURL(/\/account\?returnTo=/);
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await page.getByLabel('Your name').fill('Abay Traveller');
-  await page.getByLabel('Email address').fill(`agency-${randomUUID()}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill('agency-test-password');
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Choose your flight' })).toBeVisible();
   await expect(page.getByLabel('From (airport code)')).toHaveValue('NBO');
   await expect(page.getByLabel('Destination', { exact: true })).toHaveValue('ADD');
@@ -34,6 +26,20 @@ test('homepage flight search survives sign-up and one-way swap omits a return da
     path: `test-results/flights-${test.info().project.name}.png`,
     fullPage: true,
   });
+  await page.getByLabel('Langue', { exact: true }).selectOption('en');
+  const selected = await page
+    .getByRole('link', { name: 'Select', exact: true })
+    .first()
+    .getAttribute('href');
+  await page.getByRole('link', { name: 'Select', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/account\?returnTo=/);
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await page.getByLabel('Your name').fill('Abay Traveller');
+  await page.getByLabel('Email address').fill(`agency-${randomUUID()}@example.test`);
+  await page.getByLabel('Password', { exact: true }).fill('agency-test-password');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page).toHaveURL(selected ?? '');
+  await expect(page.getByLabel('Passport number', { exact: true })).toBeVisible();
   await page.goto(staffUrl);
   await expect(page.getByRole('alert')).toHaveText('An agency staff account is required.');
   const denied = await page.request.get(`${apiUrl}/v1/staff/reservations`);
