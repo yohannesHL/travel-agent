@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.next/
+.expo/
+.turbo/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+apps/cms/media/*
+!apps/cms/media/.gitkeep
+.DS_Store
+.recon/
+

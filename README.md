@@ -1,0 +1,140 @@
+# Abay Air & Travel · travel-agent
+
+A runnable travel platform scaffold: **React + TypeScript + Hono + Expo + i18n + self-hosted Payload CMS**. The web landing page and traveller app share one React application. There is no Hugo dependency.
+
+## Start in two minutes
+
+Requirements: Node **24** (see `.node-version`) and pnpm **10.10.0**. PostgreSQL/Docker is optional for the demo.
+
+```sh
+pnpm install
+pnpm bootstrap
+pnpm dev
+```
+
+- Website and traveller app: <http://localhost:5173>
+- Staff app: <http://localhost:5174> (separate staff sign-in)
+- Hono API health: <http://localhost:4000/health>
+- Mockoon supplier API: <http://127.0.0.1:4010/health>
+
+Create an account from **Sign in → Create account**, explore a destination, create an itinerary, edit its day titles/notes, or use Services to search availability, select an option, enter traveller details and confirm a booking. Flights require passport details. View or cancel reservations under My bookings. English and French are available in the header. Demo accounts, sessions, trips and bookings are held in memory and reset when the API restarts.
+
+The included name, visual identity, copy and destination prices are sample content. Images use external Unsplash URLs; replace them with your own licensed media before launch.
+
+## Workspace
+
+```text
+apps/
+  web/             React, Vite, React Router, TanStack Query
+  staff/           Separate React/Vite operations app and staff sign-in
+  api/             Hono, customer auth, trips, supplier offers, reservations, PostgreSQL
+  mobile/          Expo Router, iOS/Android, SecureStore
+  cms/             Payload 3, Next.js admin, editorial REST API
+packages/
+  contracts/       Zod schemas and inferred TypeScript types
+  api-client/      Validated fetch client for web and native
+  i18n/            English/French UI resources and formatters
+  catalog/         Localized demonstration destinations
+  design-tokens/   Shared semantic colors and spacing
+```
+
+| Area | Included and working | Extension work |
+| --- | --- | --- |
+| Web | Responsive landing, search/filter, destination detail, account, trips, itinerary editing, flight/hotel/car/tour/visa-service booking | SSR/prerendering, blog/page rendering, full SEO pipeline |
+| Native | Explore, destination planning, trips, notes, account, service search/checkout/cancellation, passport forms, stored sessions | Native date picker, offline sync, push notifications, store branding |
+| Identity | Registration/login/logout, scrypt passwords, hashed expiring sessions, HTTP-only browser cookies, native bearer tokens | Verification, password recovery, social sign-in, distributed throttling |
+| Content | Localized destinations, staff roles, drafts, media, page/article models, content seed | Rendering CMS pages/articles in the public apps, production email delivery |
+| Commerce | Schema-based Mockoon inventory, price validation, passport validation, idempotent reservations and cancellation | Live supplier adapters, ticket issuance, payments/refunds and verified webhooks |
+| Persistence | PostgreSQL adapter and committed migrations; independent CMS/application schemas | Backups, monitoring, retention policy and operational scaling |
+| Integrations | Content and booking boundaries; payment/notification interfaces | Provider implementations; AI assistant orchestration if desired |
+
+**No live travel is booked and no money is charged.** Mockoon simulates supplier inventory and confirmation. `BOOKING_MODE=unconfigured` disables checkout; production rejects `mockoon`. The interface uses normal booking copy without demo banners. See [booking integration details](docs/service-integrations.md) for schema generation, provider recommendations and activation requirements.
+
+## Mobile
+
+```sh
+pnpm dev:mobile
+```
+
+Use the Expo CLI to open iOS or Android. For a physical phone, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` to your computer's LAN address (for example, `http://192.168.1.20:4000`). Keep the API running and use the same network. Use `http://10.0.2.2:4000` for the standard Android emulator or `http://localhost:4000` for the iOS simulator.
+
+Native tokens are stored in Expo SecureStore. The optional Expo web target uses browser cookies; its origin must appear in `WEB_ORIGINS`. EAS profiles are provided, but you must choose your own package identifiers, add app artwork and configure an EAS project before store builds. Install `expo-dev-client` with `expo install` if using the EAS development-client profile.
+
+## Persist application data
+
+```sh
+pnpm db:up
+pnpm db:migrate
+```
+
+Set `DATA_MODE=postgres` in `apps/api/.env`, then restart `pnpm dev`. If you change the PostgreSQL credentials in the root `.env`, update the `DATABASE_URL` in both API and CMS env files. Application tables live in schema `travel`; CMS tables live in `public`.
+
+For schema changes, edit `apps/api/src/db/schema.ts`, run `pnpm db:generate`, inspect the generated SQL, and run `pnpm db:migrate`. Never use schema push against a production database.
+
+## Self-hosted CMS
+
+1. Run `pnpm bootstrap` and `pnpm db:up`.
+2. Set `CMS_ADMIN_EMAIL` and a password of at least 12 characters in `apps/cms/.env`.
+3. Run `pnpm cms:seed`. This creates the administrator and publishes six sample destinations in English and French. It does not overwrite existing content.
+4. Run `pnpm dev:cms`, then sign in at <http://localhost:3001/admin>.
+5. Set `CONTENT_MODE=cms` in `apps/api/.env` and restart the API.
+
+Published destination edits now feed the React and Expo catalogues through Hono. Drafts and staff records are private. Administrators manage staff accounts and deletions; editors can create, edit and publish content. Media files are public and stored in `apps/cms/media`; uploaded URLs must be reachable by the phone/browser. Paste a media URL into a destination's image field. The page/article schemas are ready for future public routes, but those routes are not implemented yet.
+
+Development CMS schema changes are pushed automatically. Initial production migrations are committed under `apps/cms/src/migrations`. For later schema changes use `pnpm --filter @travel/cms migrate:create <name>` and review the migration before applying it. Keep application and CMS migration histories separate.
+
+For production hosting, migration order, HTTPS and storage see [deployment.md](docs/deployment.md). The CMS is ordinary self-hosted Node software; no Payload Cloud account is required.
+
+## Commands and checks
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Start customer web, staff app, Hono API and Mockoon |
+| `pnpm dev:mobile` / `pnpm dev:cms` | Start Expo / editorial admin |
+| `pnpm check` | Format/lint checks, TypeScript, unit/API tests, API/web/staff builds |
+| `pnpm build:cms` | Production CMS build |
+| `pnpm build:mobile` | Export iOS and Android JavaScript/Hermes bundles |
+| `pnpm test:e2e` | Desktop and 375px browser journeys; install Chromium first |
+| `pnpm test:cms` | Start the built CMS, check access/localization, then stop it; requires a seeded test database |
+| `pnpm mocks:generate` / `pnpm dev:mocks` | Regenerate schemas/Mockoon environment / start Mockoon alone |
+| `pnpm format` | Format source and apply safe lint fixes |
+| `pnpm cms:seed` | Bootstrap an administrator and sample content |
+
+```sh
+pnpm exec playwright install chromium
+pnpm test:e2e
+
+# Optional persistence test; migrate this disposable test database first.
+TEST_DATABASE_URL=postgresql://user:password@localhost:5432/travel_test pnpm test
+```
+
+Browser tests start isolated web/API/staff servers on ports 5196/4027/5197. Override them with `E2E_WEB_PORT`, `E2E_API_PORT`, and `E2E_STAFF_PORT` when needed.
+
+The default test run skips the PostgreSQL test when `TEST_DATABASE_URL` is absent. CI runs it against its PostgreSQL service. `scripts/smoke-cms.mjs` checks localized published content, administrator login, draft isolation and anonymous access controls against a seeded test CMS; it requires `CMS_URL`, `CMS_ADMIN_EMAIL` and `CMS_ADMIN_PASSWORD` environment variables.
+
+Recon is configured in `.recon.toml`. Use `recon symbols -f <file>`, `recon definition`, and `recon references` for semantic navigation. The local TypeScript language server is a dev dependency; use `pnpm exec recon ...` if it is not otherwise on your PATH.
+
+## Design and API notes
+
+- [Architecture](docs/architecture.md)
+- [Implementation plan](docs/implementation-plan.md)
+- [API contract and integration boundaries](docs/api.md)
+- [Deployment](docs/deployment.md)
+- [Verification results](docs/verification.md)
+
+Upstream references: [Hono](https://hono.dev/docs/getting-started/nodejs), [Expo monorepos](https://docs.expo.dev/guides/monorepos/), [Payload installation](https://payloadcms.com/docs/getting-started/installation), [Payload localization](https://payloadcms.com/docs/configuration/localization).
+
+## Full-service booking
+
+The agency is positioned as a licensed air-ticket issuer in Ethiopia, with international issuing partnerships planned. The shared Abay identity uses midnight navy, warm ivory and copper, with local Outfit typography on the web.
+
+- `/services`: flights, tours, hotels, car hire and visa/document assistance.
+- `/checkout/:offerId`: contact and passenger details; passport information is required for flights.
+- `/bookings`: confirmations and cancellation.
+- Staff app on port 5174: role-protected booking list, search, status filters and customer details. Customer `/staff` routes redirect to the homepage; there is no staff link in customer navigation.
+- `pnpm dev:staff` starts the staff app independently. Configure its `VITE_API_URL` and include its origin in the API’s `WEB_ORIGINS`.
+- Expo provides the same search, checkout and booking-history journey.
+
+Run `pnpm db:migrate` when using PostgreSQL; migration `0002` adds owned offers and reservations with unique operation/offer IDs. Old request tables remain for historical data; quote/accept/fulfil routes are removed and old request URLs redirect to bookings.
+
+See [booking integrations and staff setup](docs/service-integrations.md). Start with Duffel for flight API onboarding, consider Ethiopian Airlines NDC for a direct channel, Hotelbeds/Expedia Rapid for hotels and CarTrawler for cars. Supplier approval, credentials and payment/ticketing integration are still required for live operation.

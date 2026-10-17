@@ -1,0 +1,30 @@
+{
+  "name": "@travel/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "staff:grant": "tsx src/grant-agent.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.5",
+    "@travel/contracts": "workspace:*",
+    "@travel/catalog": "workspace:*",
+    "dotenv": "^17.2.3",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.13",
+    "postgres": "3.4.9",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11",
+    "tsx": "4.23.15",
+    "tsup": "8.5.1"
+  }
+}

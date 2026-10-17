@@ -1,0 +1,49 @@
+{
+  "name": "travel-agent",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.10.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "bootstrap": "node scripts/bootstrap.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "pnpm --filter @travel/web dev",
+    "dev:api": "pnpm --filter @travel/api dev",
+    "dev:mobile": "pnpm --filter @travel/mobile start",
+    "dev:cms": "pnpm --filter @travel/cms dev",
+    "db:up": "docker compose up -d postgres",
+    "db:generate": "pnpm --filter @travel/api db:generate",
+    "db:migrate": "pnpm --filter @travel/api db:migrate",
+    "cms:seed": "pnpm --filter @travel/cms seed",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "pnpm --filter @travel/api build && pnpm --filter @travel/web build && pnpm --filter @travel/staff build",
+    "build:cms": "pnpm --filter @travel/cms build",
+    "build:mobile": "pnpm --filter @travel/mobile export",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "test:e2e": "playwright test",
+    "test:cms": "node scripts/check-cms.mjs",
+    "staff:grant": "pnpm --filter @travel/api staff:grant",
+    "mocks:generate": "tsx mocks/generate.ts",
+    "dev:mocks": "mockoon-cli start --data mocks/travel.mockoon.json --disable-log-to-file",
+    "dev:staff": "pnpm --filter @travel/staff dev"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@mockoon/cli": "9.9.0",
+    "@mockoon/commons": "9.9.0",
+    "@playwright/test": "1.64.1",
+    "@travel/contracts": "workspace:*",
+    "@types/node": "^22.19.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-language-server": "6.0.2",
+    "vitest": "5.0.4"
+  },
+  "type": "module"
+}

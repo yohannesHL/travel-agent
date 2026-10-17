@@ -1,0 +1,187 @@
+{
+  "uuid": "00000000-0000-4000-8000-000000000001",
+  "lastMigration": 33,
+  "name": "Wayfarer supplier API",
+  "endpointPrefix": "",
+  "latency": 0,
+  "port": 4010,
+  "hostname": "127.0.0.1",
+  "folders": [],
+  "routes": [
+    {
+      "uuid": "00000000-0000-4000-8000-000000000002",
+      "type": "http",
+      "documentation": "",
+      "method": "post",
+      "endpoint": "inventory/search",
+      "responses": [
+        {
+          "uuid": "00000000-0000-4000-8000-000000000003",
+          "body": "[{\"id\":\"flight-morning\",\"service\":\"flights\",\"title\":{\"en\":\"Ethiopian Airlines · morning\",\"fr\":\"Ethiopian Airlines · matin\"},\"description\":{\"en\":\"Checked baggage 23 kg · cabin baggage 7 kg\",\"fr\":\"Bagage en soute 23 kg · bagage cabine 7 kg\"},\"unitPrice\":{\"amount\":3200000,\"currency\":\"ETB\"}},{\"id\":\"flight-afternoon\",\"service\":\"flights\",\"title\":{\"en\":\"Ethiopian Airlines · afternoon\",\"fr\":\"Ethiopian Airlines · après-midi\"},\"description\":{\"en\":\"Checked baggage 23 kg · cabin baggage 7 kg\",\"fr\":\"Bagage en soute 23 kg · bagage cabine 7 kg\"},\"unitPrice\":{\"amount\":3650000,\"currency\":\"ETB\"}},{\"id\":\"hotel-city\",\"service\":\"hotels\",\"title\":{\"en\":\"City Garden Hotel\",\"fr\":\"Hôtel City Garden\"},\"description\":{\"en\":\"Double room · breakfast included · free Wi-Fi\",\"fr\":\"Chambre double · petit-déjeuner inclus · Wi-Fi gratuit\"},\"unitPrice\":{\"amount\":950000,\"currency\":\"ETB\"}},{\"id\":\"hotel-resort\",\"service\":\"hotels\",\"title\":{\"en\":\"The Terrace Resort\",\"fr\":\"The Terrace Resort\"},\"description\":{\"en\":\"Superior room · breakfast · pool access\",\"fr\":\"Chambre supérieure · petit-déjeuner · piscine\"},\"unitPrice\":{\"amount\":1450000,\"currency\":\"ETB\"}},{\"id\":\"car-sedan\",\"service\":\"cars\",\"title\":{\"en\":\"Comfort sedan\",\"fr\":\"Berline confort\"},\"description\":{\"en\":\"Air conditioning · 2 large bags\",\"fr\":\"Climatisation · 2 grandes valises\"},\"unitPrice\":{\"amount\":550000,\"currency\":\"ETB\"}},{\"id\":\"car-van\",\"service\":\"cars\",\"title\":{\"en\":\"Family minivan\",\"fr\":\"Minibus familial\"},\"description\":{\"en\":\"Air conditioning · 4 large bags\",\"fr\":\"Climatisation · 4 grandes valises\"},\"unitPrice\":{\"amount\":850000,\"currency\":\"ETB\"}},{\"id\":\"tour-discover\",\"service\":\"tours\",\"title\":{\"en\":\"Discover & explore\",\"fr\":\"Découvrir et explorer\"},\"description\":{\"en\":\"Local guide · accommodation · airport transfers\",\"fr\":\"Guide local · hébergement · transferts aéroport\"},\"unitPrice\":{\"amount\":4200000,\"currency\":\"ETB\"}},{\"id\":\"tour-signature\",\"service\":\"tours\",\"title\":{\"en\":\"Signature journey\",\"fr\":\"Voyage signature\"},\"description\":{\"en\":\"Private guide · premium accommodation · transfers\",\"fr\":\"Guide privé · hébergement haut de gamme · transferts\"},\"unitPrice\":{\"amount\":6800000,\"currency\":\"ETB\"}},{\"id\":\"visa-support\",\"service\":\"visa\",\"title\":{\"en\":\"Application & document assistance\",\"fr\":\"Accompagnement visa et documents\"},\"description\":{\"en\":\"Document review · application preparation · appointment support\",\"fr\":\"Vérification des documents · préparation du dossier · aide au rendez-vous\"},\"unitPrice\":{\"amount\":650000,\"currency\":\"ETB\"}}]",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "00000000-0000-4000-8000-000000000004",
+      "type": "http",
+      "documentation": "",
+      "method": "post",
+      "endpoint": "reservations",
+      "responses": [
+        {
+          "uuid": "00000000-0000-4000-8000-000000000005",
+          "body": "{\"id\":\"{{body 'operationId'}}\",\"reference\":\"WF-{{body 'operationId'}}\",\"status\":\"confirmed\"}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "00000000-0000-4000-8000-000000000006",
+      "type": "http",
+      "documentation": "",
+      "method": "post",
+      "endpoint": "reservations/cancel",
+      "responses": [
+        {
+          "uuid": "00000000-0000-4000-8000-000000000007",
+          "body": "{\"status\":\"cancelled\"}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "00000000-0000-4000-8000-000000000008",
+      "type": "http",
+      "documentation": "",
+      "method": "get",
+      "endpoint": "health",
+      "responses": [
+        {
+          "uuid": "00000000-0000-4000-8000-000000000009",
+          "body": "{\"status\":\"ok\"}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    }
+  ],
+  "rootChildren": [
+    {
+      "type": "route",
+      "uuid": "00000000-0000-4000-8000-000000000002"
+    },
+    {
+      "type": "route",
+      "uuid": "00000000-0000-4000-8000-000000000004"
+    },
+    {
+      "type": "route",
+      "uuid": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+      "type": "route",
+      "uuid": "00000000-0000-4000-8000-000000000008"
+    }
+  ],
+  "proxyMode": false,
+  "proxyHost": "",
+  "proxyRemovePrefix": false,
+  "tlsOptions": {
+    "enabled": false,
+    "type": "CERT",
+    "pfxPath": "",
+    "certPath": "",
+    "keyPath": "",
+    "caPath": "",
+    "passphrase": ""
+  },
+  "cors": true,
+  "headers": [
+    {
+      "key": "Content-Type",
+      "value": "application/json"
+    }
+  ],
+  "proxyReqHeaders": [
+    {
+      "key": "",
+      "value": ""
+    }
+  ],
+  "proxyResHeaders": [
+    {
+      "key": "",
+      "value": ""
+    }
+  ],
+  "data": [],
+  "callbacks": []
+}

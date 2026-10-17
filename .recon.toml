@@ -1,0 +1,11 @@
+[project]
+language = "typescript"
+repo_path = "."
+
+[daemon]
+idle_timeout = 900
+request_timeout = 30
+
+[output]
+default_format = "json"
+context_lines = 0
