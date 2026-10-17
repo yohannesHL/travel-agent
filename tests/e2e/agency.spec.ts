@@ -78,7 +78,7 @@ test('staff has its own sign-in and operations app without a customer menu entry
   await page.goto('/staff');
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('link', { name: /staff/i })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: /Good journeys/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Travel with confidence/ })).toBeVisible();
   await page.goto(staffUrl);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'Staff sign in' })).toBeVisible();

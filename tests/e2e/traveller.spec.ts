@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 test('traveller can register, plan and save an itinerary', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Good journeys/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Travel with confidence/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Bali, at your own pace' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,

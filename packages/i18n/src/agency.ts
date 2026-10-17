@@ -4,7 +4,7 @@ export const agencyEn = {
   toursNav: 'Tours',
   moreTravel: 'More travel',
   flightHeroEyebrow: 'From Ethiopia. To your next chapter.',
-  flightHeroTitle: 'Good journeys\nstart with a flight.',
+  flightHeroTitle: 'Travel with\nconfidence.',
   flightHeroText: 'Find flights, plan your stay and book your trip in one place.',
   flightSearchTitle: 'Where are you flying?',
   flightSearchIntro: 'Choose your route. We’ll take it from here.',
@@ -28,7 +28,8 @@ export const agencyEn = {
   travelBeyondTitle: 'Complete your trip',
   travelBeyondText: 'A place to stay, a car when you land, or a little help with the paperwork.',
   flightSupportTitle: 'Travel support from Addis Ababa',
-  flightSupportText: 'Manage your flights, stays and bookings with one local team.',
+  flightSupportText:
+    'From business trips and study abroad to medical visits and pilgrimages, Janka Express helps coordinate flights, accommodation and travel documents.',
   flightResults: 'Choose your flight',
   routeLabel: 'Your route',
   totalFare: 'Total fare',
@@ -59,7 +60,7 @@ export const agencyFr: Record<keyof typeof agencyEn, string> = {
   toursNav: 'Circuits',
   moreTravel: 'Autres services',
   flightHeroEyebrow: 'Depuis l’Éthiopie. Vers votre prochain chapitre.',
-  flightHeroTitle: 'Les beaux voyages\ncommencent par un vol.',
+  flightHeroTitle: 'Voyagez en\ntoute confiance.',
   flightHeroText: 'Trouvez vos vols, préparez votre séjour et réservez au même endroit.',
   flightSearchTitle: 'Où souhaitez-vous voler ?',
   flightSearchIntro: 'Choisissez votre trajet. Nous prenons le relais.',
@@ -84,7 +85,8 @@ export const agencyFr: Record<keyof typeof agencyEn, string> = {
   travelBeyondText:
     'Un hébergement, une voiture à l’arrivée ou un accompagnement pour vos documents.',
   flightSupportTitle: 'Votre équipe voyage à Addis-Abeba',
-  flightSupportText: 'Gérez vos vols, séjours et réservations avec une seule équipe locale.',
+  flightSupportText:
+    'Déplacements professionnels, études à l’étranger, séjours médicaux ou pèlerinages : Janka Express coordonne vos vols, hébergements et documents de voyage.',
   flightResults: 'Choisissez votre vol',
   routeLabel: 'Votre trajet',
   totalFare: 'Tarif total',

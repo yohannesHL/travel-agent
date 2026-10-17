@@ -14,14 +14,28 @@ export const serviceEn = {
   service_hotels: 'Hotel booking',
   service_cars: 'Car hire',
   service_visa: 'Visa & documents',
-  service_flights_description: 'Find flights, compare fares and book your next journey.',
+  service_insurance: 'Travel insurance',
+  insuranceNav: 'Insurance',
+  service_insurance_description:
+    'Explore cover for medical emergencies and disruptions to your journey with help from our team.',
+  insuranceIntro:
+    'Tell us where you’re going and how long you’ll be away. Our team can help you explore travel insurance options for your trip.',
+  insuranceMedical: 'Emergency medical cover',
+  insuranceDisruption: 'Trip cancellations and delays',
+  insuranceBaggage: 'Lost or delayed baggage',
+  insuranceContact: 'Talk to our team',
+  contactOnWhatsapp: 'Contact us on WhatsApp',
+  contactByEmail: 'Email our team',
+  service_flights_description:
+    'Domestic and international flights, with flexible options for individual, group and business travel.',
   service_tours_description:
-    'Discover thoughtfully planned journeys, local guides and memorable experiences.',
-  service_hotels_description: 'Find a comfortable stay for every kind of journey.',
+    'Cultural discoveries, adventures and holidays planned for families, friends and groups.',
+  service_hotels_description:
+    'From budget-friendly rooms to luxury hotels and resorts, find a stay that suits your journey.',
   service_cars_description:
-    'Airport transfers, city visits and longer journeys. Choose your car and travel your way.',
+    'Cars, SUVs and vans for airport transfers, business trips and holidays.',
   service_visa_description:
-    'Help preparing applications and reviewing documents. Our team will clarify the support available for your destination.',
+    'Application and document support for tourist, business, student, work, medical and family visits.',
   requestQuote: 'Request a quote',
   browseTours: 'Browse tour packages',
   requestIntro: 'Search availability, choose your option and confirm your booking.',
@@ -138,15 +152,28 @@ export const serviceFr: Record<keyof typeof serviceEn, string> = {
   service_hotels: 'Réservation d’hôtel',
   service_cars: 'Location de voiture',
   service_visa: 'Visa et documents',
+  service_insurance: 'Assurance voyage',
+  insuranceNav: 'Assurance',
+  service_insurance_description:
+    'Explorez les garanties pour les urgences médicales et les imprévus de voyage avec notre équipe.',
+  insuranceIntro:
+    'Indiquez votre destination et la durée de votre séjour. Notre équipe vous accompagne dans le choix d’une assurance adaptée à votre voyage.',
+  insuranceMedical: 'Urgences médicales',
+  insuranceDisruption: 'Annulations et retards',
+  insuranceBaggage: 'Bagages perdus ou retardés',
+  insuranceContact: 'Contactez notre équipe',
+  contactOnWhatsapp: 'Nous contacter sur WhatsApp',
+  contactByEmail: 'Écrire à notre équipe',
   service_flights_description:
-    'Recherchez des vols, comparez les tarifs et réservez votre prochain voyage.',
+    'Vols intérieurs et internationaux, avec des options flexibles pour les particuliers, les groupes et les entreprises.',
   service_tours_description:
-    'Découvrez des circuits soigneusement préparés, des guides locaux et des expériences mémorables.',
-  service_hotels_description: 'Trouvez un hébergement confortable pour chaque voyage.',
+    'Découvertes culturelles, aventures et vacances pour les familles, les amis et les groupes.',
+  service_hotels_description:
+    'De la chambre économique aux hôtels de luxe et resorts, trouvez le séjour adapté à votre voyage.',
   service_cars_description:
-    'Transferts, visites et longs trajets. Choisissez votre véhicule et voyagez à votre rythme.',
+    'Voitures, SUV et minibus pour les transferts aéroport, les déplacements professionnels et les vacances.',
   service_visa_description:
-    'Aide à la préparation des demandes et à la vérification des documents. Notre équipe précisera l’accompagnement disponible.',
+    'Accompagnement des demandes et documents pour les voyages touristiques, professionnels, étudiants, médicaux et familiaux.',
   requestQuote: 'Demander un devis',
   browseTours: 'Découvrir les circuits',
   requestIntro:

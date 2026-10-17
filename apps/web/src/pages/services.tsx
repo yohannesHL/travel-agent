@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { serviceDiscovery } from '@travel/catalog';
+import { serviceDiscovery, travelImages } from '@travel/catalog';
 import {
   initialServiceValues,
   reservationSearchSchema,
@@ -9,6 +9,7 @@ import {
   serviceKindSchema,
   serviceKinds,
 } from '@travel/contracts';
+import { brand } from '@travel/design-tokens';
 import { formatMoney } from '@travel/i18n';
 import {
   ArrowUpRight,
@@ -20,6 +21,7 @@ import {
   MapPin,
   Plane,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
 } from 'lucide-react';
@@ -54,6 +56,19 @@ export function ServiceCards() {
           </Link>
         );
       })}
+      <Link to="/services/insurance" className="service-card">
+        <TravelImage image={travelImages.passport} />
+        <div className="service-card-top">
+          <ShieldCheck size={27} strokeWidth={1.4} aria-hidden="true" />
+          <span>06</span>
+        </div>
+        <h3>{t('service_insurance')}</h3>
+        <p>{t('service_insurance_description')}</p>
+        <span className="text-link">
+          {t('insuranceContact')}
+          <ArrowUpRight size={18} aria-hidden="true" />
+        </span>
+      </Link>
     </div>
   );
 }
@@ -70,6 +85,7 @@ export function ServiceFormPage() {
   const { service } = useParams();
   const parsed = serviceKindSchema.safeParse(service);
   const { t } = useTranslation();
+  if (service === 'insurance') return <TravelInsurance />;
   return parsed.success ? (
     parsed.data === 'flights' ? (
       <Flights />
@@ -80,6 +96,41 @@ export function ServiceFormPage() {
     <div className="section page">
       <h1>{t('notFound')}</h1>
       <Link to="/services">{t('services')}</Link>
+    </div>
+  );
+}
+function TravelInsurance() {
+  const { t } = useTranslation();
+  return (
+    <div className="section page service-page">
+      <div className="service-hero">
+        <TravelImage image={travelImages.passport} eager />
+        <h1>{t('service_insurance')}</h1>
+      </div>
+      <section className="insurance-details">
+        <div>
+          <p>{t('insuranceIntro')}</p>
+          <ul>
+            {['insuranceMedical', 'insuranceDisruption', 'insuranceBaggage'].map((key) => (
+              <li key={key}>
+                <ShieldCheck size={22} aria-hidden="true" />
+                {t(key)}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="insurance-contact">
+          <h2>{t('insuranceContact')}</h2>
+          <a className="button" href={brand.whatsappHref} target="_blank" rel="noreferrer">
+            {t('contactOnWhatsapp')}
+            <ArrowUpRight size={18} aria-hidden="true" />
+          </a>
+          <a className="text-link" href={brand.emailHref}>
+            {t('contactByEmail')}
+          </a>
+          <a href={brand.phoneHref}>{brand.phone}</a>
+        </div>
+      </section>
     </div>
   );
 }

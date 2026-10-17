@@ -10,6 +10,7 @@ import {
   Hotel,
   Map as MapIcon,
   Plane,
+  ShieldCheck,
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -55,6 +56,10 @@ export function Layout() {
             <FileCheck size={18} aria-hidden="true" />
             {t('service_visa')}
           </NavLink>
+          <NavLink to="/services/insurance">
+            <ShieldCheck size={18} aria-hidden="true" />
+            {t('insuranceNav')}
+          </NavLink>
         </nav>
         <div className="header-actions">
           <NavLink className="bookings-link" to="/bookings">
@@ -87,15 +92,20 @@ export function Layout() {
           </Link>
           <p>{t('aboutAgency')}</p>
           <p>{brand.companyName}</p>
-          <a className="footer-phone" href={brand.phoneHref}>
-            {brand.phone}
-          </a>
+          <div className="footer-contacts">
+            <a href={brand.phoneHref}>{brand.phone}</a>
+            <a href={brand.emailHref}>{brand.email}</a>
+          </div>
           <div className="footer-socials">
             <a href={brand.whatsappHref} target="_blank" rel="noreferrer">
               WhatsApp
             </a>
-            <span>Telegram</span>
-            <span>Facebook</span>
+            <a href={brand.telegramHref} target="_blank" rel="noreferrer">
+              Telegram
+            </a>
+            <a href={brand.facebookHref} target="_blank" rel="noreferrer">
+              Facebook
+            </a>
           </div>
         </div>
         <div className="footer-end">

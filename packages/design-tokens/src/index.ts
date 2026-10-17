@@ -2,9 +2,13 @@ export const brand = {
   name: 'Janka Express',
   shortName: 'Janka Express',
   descriptor: 'Travel Agency',
-  companyName: 'Janka Express Travel Agency',
+  companyName: 'Janka Express Travel PLC',
   phone: '+251 910 528 182',
   phoneHref: 'tel:+251910528182',
+  email: 'info@jankaexpress.com',
+  emailHref: 'mailto:info@jankaexpress.com',
+  facebookHref: 'https://facebook.com/JankaExpress',
+  telegramHref: 'https://t.me/EXPRESS1627',
   whatsappHref: 'https://wa.me/251910528182',
 } as const;
 export const colors = {

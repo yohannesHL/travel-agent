@@ -83,7 +83,7 @@ function App() {
       </a>
       <header className="portal-header">
         <div className="portal-brand">
-          <img src="/janka-mark.png" alt="" width="38" height="38" />
+          <img src="/janka-official-logo.jpg" alt="" width="56" height="56" />
           <span>
             <strong>{brand.shortName}</strong>
             <small>{brand.descriptor}</small>

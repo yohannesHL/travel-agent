@@ -4,9 +4,9 @@ export function Brand() {
     <span className="brand-lockup">
       <img
         className="brand-symbol"
-        src="/janka-mark.png"
-        width="48"
-        height="48"
+        src="/janka-official-logo.jpg"
+        width="64"
+        height="64"
         alt=""
         aria-hidden="true"
       />

@@ -7,6 +7,7 @@ import {
   Hotel,
   Map as MapIcon,
   Plane,
+  ShieldCheck,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
@@ -83,6 +84,7 @@ export function Landing() {
               { service: 'tours', Icon: MapIcon },
               { service: 'cars', Icon: CarFront },
               { service: 'visa', Icon: FileCheck },
+              { service: 'insurance', Icon: ShieldCheck },
             ] as const
           ).map(({ service, Icon }) => (
             <Link key={service} to={`/services/${service}`} className="beyond-service">

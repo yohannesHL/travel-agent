@@ -1,0 +1,22 @@
+Janka Express official branding and service content
+Updated: 2026-10-17
+
+Company website: https://jankaexpress.com/
+Service source: https://jankaexpress.com/services
+Original logo asset: https://jankaexpress.com/assets/logo-ZrcsL52M.jpg
+Local copies: apps/web/public/janka-official-logo.jpg and apps/staff/public/janka-official-logo.jpg
+The original JPG is used unchanged. It replaces the generated preview mark in both apps and favicons. The generated preview remains in Git history/assets for reference, not in the active UI.
+
+Published website identity: Janka Express Travel PLC
+Published contact used: +251 910 528 182; info@jankaexpress.com
+WhatsApp: https://wa.me/251910528182
+Facebook: https://facebook.com/JankaExpress
+Telegram: https://t.me/EXPRESS1627
+
+User-supplied company profile: nse-2460447996333352230-Janka_express_travel_agency_company_profile.pdf.pdf
+The profile names the agency Janka Express Travel Agency.
+Its tagline “Travel with Confidence!” is adapted for the homepage.
+Pages 6–14 describe flights, visa/document assistance, hotels, insurance, car hire, holiday/tour packages and corporate, student, medical and pilgrimage travel. These scopes inform the English service summaries and their French translations.
+The six public service categories on the website are represented in navigation, the landing page and the services overview. Insurance provides company contact links only, with no policy purchase or issuance claims.
+
+Earlier catalogue descriptions used the profile’s service scope, with illustrative hotel/tour/car/visa products added for the demo. Names, itineraries, prices and availability in the catalogue are not asserted to be official supplier offers and were not changed by this branding update. Awards, testimonials and unverified performance claims from the website were not imported.

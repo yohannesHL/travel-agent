@@ -181,7 +181,7 @@ for (const service of ['cars', 'tours', 'visa'] as const) {
 test('service discovery is visible, bilingual and fills the hotel search', async ({ page }) => {
   await page.goto('/services/hotels');
   const nav = page.getByRole('navigation', { name: 'Services' });
-  for (const name of ['Flights', 'Hotels', 'Tours', 'Car hire', 'Visa & documents'])
+  for (const name of ['Flights', 'Hotels', 'Tours', 'Car hire', 'Visa & documents', 'Insurance'])
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   await expect(page.getByText('More travel', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: /Bole Business Hotel/ }).click();
