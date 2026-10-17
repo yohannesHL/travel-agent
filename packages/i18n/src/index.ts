@@ -2,12 +2,14 @@ import { type Locale, type Money, resolveLocale } from '@travel/contracts';
 import { createInstance } from 'i18next';
 import { agencyEn, agencyFr } from './agency';
 import { bookingEn, bookingFr } from './bookings';
+import { journeyEn, journeyFr } from './journeys';
 import { serviceEn, serviceFr } from './services';
 
 export const en = {
   ...agencyEn,
   ...serviceEn,
   ...bookingEn,
+  ...journeyEn,
   brand: 'Abay Air & Travel',
   explore: 'Explore',
   trips: 'My trips',
@@ -34,10 +36,10 @@ export const en = {
   scenicCaption: 'TAKE THE SCENIC ROUTE',
   heroCaption: 'UBUD, BALI · 8.5069° S, 115.2625° E',
   destinationLabel: 'Where to?',
-  searchPlaceholder: 'A country, a feeling, a place…',
-  search: 'Explore journeys',
+  searchPlaceholder: 'City or country',
+  search: 'Search tours',
   collectionEyebrow: 'A LITTLE INSPIRATION',
-  collectionTitle: 'Where will curiosity take you?',
+  collectionTitle: 'Featured tours',
   viewAll: 'View all journeys',
   from: 'From',
   perPerson: '/ person',
@@ -56,7 +58,7 @@ export const en = {
   footerLine: 'Go a little further. Stay a little longer.',
   footerNote: 'A travel platform starter. All prices and bookings are demonstrations.',
   demoNotice: 'Demo journeys · illustrative prices · no real reservations or charges',
-  catalogueTitle: 'Somewhere new is calling.',
+  catalogueTitle: 'Tour packages',
   catalogueText: 'A few good places to start. Make the rest your own.',
   allRegions: 'Everywhere',
   europe: 'Europe',
@@ -126,6 +128,7 @@ const fr: Record<keyof typeof en, string> = {
   ...agencyFr,
   ...serviceFr,
   ...bookingFr,
+  ...journeyFr,
   brand: 'Abay Air & Travel',
   explore: 'Explorer',
   trips: 'Mes voyages',
@@ -152,10 +155,10 @@ const fr: Record<keyof typeof en, string> = {
   scenicCaption: 'PRENEZ LE CHEMIN DES DÉCOUVERTES',
   heroCaption: 'UBUD, BALI · 8,5069° S, 115,2625° E',
   destinationLabel: 'Où partir ?',
-  searchPlaceholder: 'Un pays, une envie, un lieu…',
-  search: 'Explorer les voyages',
+  searchPlaceholder: 'Ville ou pays',
+  search: 'Rechercher des circuits',
   collectionEyebrow: 'UN PEU D’INSPIRATION',
-  collectionTitle: 'Où votre curiosité vous mènera-t-elle ?',
+  collectionTitle: 'Circuits à découvrir',
   viewAll: 'Voir tous les voyages',
   from: 'À partir de',
   perPerson: '/ personne',
@@ -175,7 +178,7 @@ const fr: Record<keyof typeof en, string> = {
   footerNote: 'Une base de plateforme de voyage. Prix et réservations de démonstration.',
   demoNotice:
     'Voyages de démonstration · prix indicatifs · aucune réservation ni facturation réelle',
-  catalogueTitle: 'Ailleurs vous attend.',
+  catalogueTitle: 'Circuits touristiques',
   catalogueText: 'Quelques belles idées pour commencer. À vous d’écrire la suite.',
   allRegions: 'Partout',
   europe: 'Europe',

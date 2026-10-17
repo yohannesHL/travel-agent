@@ -6,20 +6,30 @@ import {
 } from '@travel/contracts';
 import { formatMoney } from '@travel/i18n';
 import { ArrowRight, Plane } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FlightSearchForm, flightValues } from '../flight-search';
 import { api, ErrorMessage, useLocale } from '../lib';
+import { ServiceHero, ServiceRecommendations } from '../service-discovery';
 
 export function Flights() {
   const { t } = useTranslation();
   const locale = useLocale();
   const [search] = useSearchParams();
   const searched = useRef('');
+  const draft = useRef(flightValues(search));
+  const [preset, setPreset] = useState<{ values: Record<string, string>; version: number } | null>(
+    null,
+  );
+  const formRef = useRef<HTMLDivElement>(null);
   const find = useMutation({ mutationFn: (input: ReservationSearch) => api.searchOffers(input) });
   const { mutate } = find;
   const query = search.toString();
+  useEffect(() => {
+    draft.current = flightValues(search);
+    setPreset(null);
+  }, [search]);
   useEffect(() => {
     if (search.get('autoSearch') !== '1' || searched.current === query) return;
     const parsed = reservationSearchSchema.safeParse({
@@ -32,20 +42,17 @@ export function Flights() {
     }
   }, [query, search, mutate]);
   return (
-    <div className="section page flights-page">
-      <div className="flight-page-heading">
-        <div>
-          <p className="eyebrow">{t('flightHeroEyebrow')}</p>
-          <h1>{t('flightSearchTitle')}</h1>
-          <p>{t('flightSearchIntro')}</p>
-        </div>
-        <Plane size={44} strokeWidth={1} aria-hidden="true" />
-      </div>
-      <div className="flight-booking-layout">
+    <div className="section page flights-page service-page">
+      <ServiceHero service="flights" />
+      <div className="flight-booking-layout" ref={formRef}>
         <aside className="flight-search-column">
           <FlightSearchForm
-            key={query}
-            initialValues={flightValues(search)}
+            key={`${query}-${preset?.version ?? 0}`}
+            initialValues={preset?.values ?? flightValues(search)}
+            onValuesChange={(values) => {
+              draft.current = values;
+              find.reset();
+            }}
             pending={find.isPending}
             onSearch={(values) => {
               const parsed = reservationSearchSchema.parse({
@@ -121,20 +128,24 @@ export function Flights() {
                 </article>
               ))}
             </>
-          ) : (
-            !find.error && (
-              <div className="flight-empty">
-                <div className="flight-orbit" aria-hidden="true">
-                  <Plane size={34} strokeWidth={1.2} />
-                  <span>ADD</span>
-                </div>
-                <h2>{t('flightEmptyTitle')}</h2>
-                <p>{t('flightEmptyText')}</p>
-              </div>
-            )
-          )}
+          ) : null}
         </section>
       </div>
+      <ServiceRecommendations
+        service="flights"
+        onChoose={(values) => {
+          const next = { ...draft.current, ...values };
+          draft.current = next;
+          setPreset((current) => ({ values: next, version: (current?.version ?? 0) + 1 }));
+          find.reset();
+          formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          requestAnimationFrame(() =>
+            formRef.current
+              ?.querySelector<HTMLInputElement>('input[type="date"]')
+              ?.focus({ preventScroll: true }),
+          );
+        }}
+      />
     </div>
   );
 }

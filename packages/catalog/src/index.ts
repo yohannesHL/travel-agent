@@ -1,5 +1,7 @@
 import type { Destination, Locale } from '@travel/contracts';
 
+export { serviceDiscovery, travelImages } from './discovery';
+
 const photos = {
   bali: 'photo-1537996194471-e657df975ab4',
   japan: 'photo-1493976040374-85c8e12f0c0e',

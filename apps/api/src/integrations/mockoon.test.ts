@@ -110,6 +110,12 @@ it('actual Mockoon responses satisfy shared schemas for all five services and de
     const offer = offers[0];
     if (!offer) throw new Error('Missing offer');
     expect((await provider.revalidate(offer)).total).toEqual(offer.total);
+    if (search.service === 'hotels') {
+      expect(offer.image?.url).toMatch(/^https:\/\/images.unsplash.com\//);
+      expect(offer.image?.alt.en).toBeTruthy();
+      expect(offer.image?.alt.fr).toBeTruthy();
+      expect((await provider.revalidate(offer)).image).toEqual(offer.image);
+    }
     const checkout: ReservationCheckout = {
       operationId: randomUUID(),
       offerId: offer.id,

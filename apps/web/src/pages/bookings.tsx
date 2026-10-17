@@ -10,29 +10,12 @@ import {
 import { formatMoney } from '@travel/i18n';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AuthFields } from '../auth-fields';
+import { CheckoutSteps, OfferSummary, offerSearchPath } from '../booking-summary';
+import { calendarToday, DatePicker } from '../date-picker';
 import { api, ErrorMessage, Loading, queryClient, useLocale, useUser } from '../lib';
 
-export function OfferSummary({ offer }: { offer: ReservationOffer }) {
-  const { t } = useTranslation();
-  const locale = useLocale();
-  return (
-    <div className="panel booking-summary">
-      <p className="eyebrow">{t(`service_${offer.service}`)}</p>
-      <h2>{offer.title[locale]}</h2>
-      <p>{offer.description[locale]}</p>
-      <dl className="booking-facts">
-        {Object.entries(offer.search.details).map(([key, value]) => (
-          <div key={key}>
-            <dt>{t(`field_${key}`)}</dt>
-            <dd>{t(`option_${value}`, { defaultValue: String(value) })}</dd>
-          </div>
-        ))}
-      </dl>
-      <strong className="offer-price">{formatMoney(offer.total, locale)}</strong>
-    </div>
-  );
-}
 export function CheckoutPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
@@ -40,15 +23,24 @@ export function CheckoutPage() {
   const offer = useQuery({
     queryKey: ['offer', id],
     queryFn: () => api.offer(id),
-    enabled: !!user.data,
+    enabled: !!id,
     retry: false,
   });
   if (user.isPending) return <Loading />;
-  if (!user.data)
-    return <Navigate to={`/account?returnTo=${encodeURIComponent(`/checkout/${id}`)}`} replace />;
+  if (user.error)
+    return (
+      <div className="section page">
+        <ErrorMessage error={user.error} />
+      </div>
+    );
   if (offer.isPending) return <Loading />;
   return offer.data ? (
-    <CheckoutForm key={id} offer={offer.data} name={user.data.name} email={user.data.email} />
+    <CheckoutForm
+      key={id}
+      offer={offer.data}
+      name={user.data?.name ?? ''}
+      email={user.data?.email ?? ''}
+    />
   ) : (
     <div className="section page">
       <ErrorMessage error={offer.error} />
@@ -67,6 +59,7 @@ function CheckoutForm({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const user = useUser();
   const [contactName, setName] = useState(name);
   const [email, setEmail] = useState(defaultEmail);
   const [phone, setPhone] = useState('');
@@ -82,6 +75,7 @@ function CheckoutForm({
     return id;
   });
   const [invalid, setInvalid] = useState(false);
+  const [step, setStep] = useState<'details' | 'review' | 'signin'>('details');
   const book = useMutation({
     mutationFn: async () => {
       const parsed = reservationCheckoutSchema.safeParse({
@@ -105,130 +99,239 @@ function CheckoutForm({
     },
   });
   return (
-    <div className="section page">
-      <Link className="text-link" to={`/services/${offer.service}`}>
+    <div className="section page checkout-page">
+      <Link className="text-link" to={offerSearchPath(offer)}>
         ← {t('back')}
       </Link>
-      <h1>{t('completeBooking')}</h1>
+      <CheckoutSteps current={step === 'details' ? 0 : step === 'review' ? 1 : 2} />
+      <h1 tabIndex={-1} id="checkout-title">
+        {t(
+          step === 'details'
+            ? 'completeBooking'
+            : step === 'signin'
+              ? 'signInBooking'
+              : 'reviewBooking',
+        )}
+      </h1>
       <div className="request-layout checkout-layout">
-        <form
-          className="panel request-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            book.mutate();
-          }}
-        >
-          <h2>{t('contactDetails')}</h2>
-          <div className="form-grid">
-            <label className="field">
-              {t('contactName')}
-              <input
-                required
-                value={contactName}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-                maxLength={100}
-              />
-            </label>
-            <label className="field">
-              {t('email')}
-              <input
-                required
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-              />
-            </label>
-            <label className="field">
-              {t('phone')}
-              <input
-                required
-                type="tel"
-                pattern="\+[1-9][0-9]{6,14}"
-                placeholder="+251911123456"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                autoComplete="tel"
-              />
-            </label>
+        {step === 'signin' ? (
+          <div className="panel auth-panel checkout-inline-auth">
+            <AuthFields
+              defaultName={contactName}
+              defaultEmail={email}
+              preserveOfferId={offer.id}
+              onAuthenticated={() => setStep('review')}
+            />
+            <button type="button" className="text-link" onClick={() => setStep('review')}>
+              ← {t('reviewBooking')}
+            </button>
           </div>
-          {passengers.map((passenger, index) => (
-            <fieldset key={passenger.id} className="passenger-fields">
-              <legend>{t('passengerNumber', { number: index + 1 })}</legend>
-              <div className="form-grid">
-                {passportFields.map((field) => (
-                  <label className="field" key={field.name}>
-                    {t(`passport_${field.name}`)}
+        ) : (
+          <form
+            className="panel request-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (step === 'review') {
+                if (!user.data) {
+                  setStep('signin');
+                  return;
+                }
+                book.mutate();
+                return;
+              }
+              const parsed = reservationCheckoutSchema.safeParse({
+                operationId,
+                offerId: offer.id,
+                expectedTotal: offer.total,
+                contactName,
+                email,
+                phone,
+                passengers,
+              });
+              setInvalid(!parsed.success);
+              if (parsed.success) {
+                setStep('review');
+                requestAnimationFrame(() => document.getElementById('checkout-title')?.focus());
+              }
+            }}
+          >
+            {step === 'details' ? (
+              <>
+                <h2>{t('contactDetails')}</h2>
+                <div className="form-grid">
+                  <label className="field">
+                    {t('contactName')}
                     <input
                       required
-                      type={field.type}
-                      value={passenger[field.name]}
-                      autoComplete="off"
-                      min={
-                        field.name === 'passportExpiry'
-                          ? String(
-                              (
-                                offer.search.details as {
-                                  returnDate?: string;
-                                  departureDate?: string;
-                                }
-                              ).returnDate ??
-                                (offer.search.details as { departureDate?: string }).departureDate,
-                            )
-                          : undefined
-                      }
-                      max={
-                        field.name === 'dateOfBirth'
-                          ? new Date().toISOString().slice(0, 10)
-                          : undefined
-                      }
-                      maxLength={
-                        field.name === 'nationality' || field.name === 'passportIssuingCountry'
-                          ? 2
-                          : field.name === 'passportNumber'
-                            ? 30
-                            : 100
-                      }
-                      onChange={(e) =>
-                        setPassengers(
-                          passengers.map((p, i) =>
-                            i === index ? { ...p, [field.name]: e.target.value } : p,
-                          ),
-                        )
-                      }
+                      value={contactName}
+                      onChange={(e) => setName(e.target.value)}
+                      autoComplete="name"
+                      maxLength={100}
                     />
                   </label>
+                  <label className="field">
+                    {t('email')}
+                    <input
+                      required
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                    />
+                  </label>
+                  <label className="field">
+                    {t('phone')}
+                    <input
+                      required
+                      type="tel"
+                      pattern="\+[1-9][0-9]{6,14}"
+                      placeholder="+251911123456"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      autoComplete="tel"
+                    />
+                  </label>
+                </div>
+                {passengers.map((passenger, index) => (
+                  <fieldset key={passenger.id} className="passenger-fields">
+                    <legend>{t('passengerNumber', { number: index + 1 })}</legend>
+                    <div className="form-grid">
+                      {passportFields.map((field) => (
+                        <label
+                          className="field"
+                          key={field.name}
+                          htmlFor={`${passenger.id}-${field.name}`}
+                        >
+                          {t(`passport_${field.name}`)}
+                          {field.type === 'date' ? (
+                            <DatePicker
+                              id={`${passenger.id}-${field.name}`}
+                              label={t(`passport_${field.name}`)}
+                              value={passenger[field.name]}
+                              min={
+                                field.name === 'passportExpiry'
+                                  ? String(
+                                      (
+                                        offer.search.details as {
+                                          returnDate?: string;
+                                          departureDate?: string;
+                                        }
+                                      ).returnDate ??
+                                        (offer.search.details as { departureDate?: string })
+                                          .departureDate,
+                                    )
+                                  : undefined
+                              }
+                              max={field.name === 'dateOfBirth' ? calendarToday() : undefined}
+                              onChange={(value) =>
+                                setPassengers(
+                                  passengers.map((p, i) =>
+                                    i === index ? { ...p, [field.name]: value } : p,
+                                  ),
+                                )
+                              }
+                            />
+                          ) : (
+                            <input
+                              id={`${passenger.id}-${field.name}`}
+                              required
+                              type={field.type}
+                              value={passenger[field.name]}
+                              autoComplete="off"
+                              maxLength={
+                                field.name === 'nationality' ||
+                                field.name === 'passportIssuingCountry'
+                                  ? 2
+                                  : field.name === 'passportNumber'
+                                    ? 30
+                                    : 100
+                              }
+                              onChange={(e) =>
+                                setPassengers(
+                                  passengers.map((p, i) =>
+                                    i === index ? { ...p, [field.name]: e.target.value } : p,
+                                  ),
+                                )
+                              }
+                            />
+                          )}
+                        </label>
+                      ))}
+                      <label className="field">
+                        {t('passport_gender')}
+                        <select
+                          value={passenger.gender}
+                          onChange={(e) =>
+                            setPassengers(
+                              passengers.map((p, i) =>
+                                i === index ? { ...p, gender: e.target.value as 'm' | 'f' } : p,
+                              ),
+                            )
+                          }
+                        >
+                          <option value="m">{t('gender_m')}</option>
+                          <option value="f">{t('gender_f')}</option>
+                        </select>
+                      </label>
+                    </div>
+                  </fieldset>
                 ))}
-                <label className="field">
-                  {t('passport_gender')}
-                  <select
-                    value={passenger.gender}
-                    onChange={(e) =>
-                      setPassengers(
-                        passengers.map((p, i) =>
-                          i === index ? { ...p, gender: e.target.value as 'm' | 'f' } : p,
-                        ),
-                      )
-                    }
-                  >
-                    <option value="m">{t('gender_m')}</option>
-                    <option value="f">{t('gender_f')}</option>
-                  </select>
-                </label>
+              </>
+            ) : (
+              <div className="checkout-review">
+                <section>
+                  <h2>{t('bookingContact')}</h2>
+                  <p>{contactName}</p>
+                  <p>{email}</p>
+                  <p>{phone}</p>
+                </section>
+                {passengers.length > 0 && (
+                  <section>
+                    <h2>{t('bookingTravellers')}</h2>
+                    {passengers.map((passenger) => (
+                      <div className="review-traveller" key={passenger.id}>
+                        <strong>
+                          {passenger.givenName} {passenger.familyName}
+                        </strong>
+                        <span>
+                          {t('passportEnding', { digits: passenger.passportNumber.slice(-4) })}
+                        </span>
+                      </div>
+                    ))}
+                  </section>
+                )}
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={book.isPending}
+                  onClick={() => {
+                    setStep('details');
+                    book.reset();
+                  }}
+                >
+                  {t('editDetails')}
+                </button>
               </div>
-            </fieldset>
-          ))}
-          {invalid && (
-            <p className="error" role="alert">
-              {t('checkoutValidation')}
-            </p>
-          )}
-          <ErrorMessage error={book.error} />
-          <button className="button wide" type="submit" disabled={book.isPending}>
-            {book.isPending ? t('loading') : t('confirmBooking')}
-          </button>
-        </form>
+            )}
+            {invalid && (
+              <p className="error" role="alert">
+                {t('checkoutValidation')}
+              </p>
+            )}
+            <ErrorMessage error={book.error} />
+            <button className="button wide" type="submit" disabled={book.isPending}>
+              {book.isPending
+                ? t('loading')
+                : t(
+                    step === 'details'
+                      ? 'continueReview'
+                      : user.data
+                        ? 'confirmBooking'
+                        : 'continueToSignIn',
+                  )}
+            </button>
+          </form>
+        )}
         <OfferSummary offer={offer} />
       </div>
     </div>

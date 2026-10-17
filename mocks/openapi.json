@@ -331,6 +331,32 @@
                         "required": ["en", "fr"],
                         "additionalProperties": false
                       },
+                      "image": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "alt": {
+                            "type": "object",
+                            "properties": {
+                              "en": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "fr": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": ["en", "fr"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": ["url", "alt"],
+                        "additionalProperties": false
+                      },
                       "unitPrice": {
                         "type": "object",
                         "properties": {

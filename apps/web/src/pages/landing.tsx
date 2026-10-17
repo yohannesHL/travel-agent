@@ -33,7 +33,6 @@ export function Landing() {
         />
         <div className="aviation-content">
           <div className="aviation-copy">
-            <p className="eyebrow">{t('flightHeroEyebrow')}</p>
             <h1>{t('flightHeroTitle')}</h1>
             <p className="aviation-intro">{t('flightHeroText')}</p>
             <div className="agency-signature">
@@ -48,10 +47,8 @@ export function Landing() {
       <section className="route-section section">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">{t('fromAddis')}</p>
             <h2>{t('routeIdeasTitle')}</h2>
           </div>
-          <span className="route-caption">{t('routeIdeas')}</span>
         </div>
         <div className="route-grid">
           {['LHR', 'DXB', 'NBO', 'JED'].map((code, index) => (
@@ -77,9 +74,7 @@ export function Landing() {
       </section>
       <section className="beyond-section section">
         <div className="beyond-copy">
-          <p className="eyebrow">{t('travelBeyond')}</p>
           <h2>{t('travelBeyondTitle')}</h2>
-          <p>{t('travelBeyondText')}</p>
         </div>
         <div className="beyond-services">
           {(
@@ -104,7 +99,6 @@ export function Landing() {
       <section className="section collection">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">{t('toursNav')}</p>
             <h2>{t('collectionTitle')}</h2>
           </div>
           <Link className="text-link" to="/explore">
@@ -122,7 +116,6 @@ export function Landing() {
       </section>
       <section className="agency-section section">
         <div>
-          <p className="eyebrow">{t('localExpertise')}</p>
           <h2>{t('flightSupportTitle')}</h2>
         </div>
         <div>

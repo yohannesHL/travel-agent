@@ -17,9 +17,7 @@ export function Explore() {
   });
   return (
     <div className="section page">
-      <p className="eyebrow">{t('collectionEyebrow')}</p>
       <h1>{t('catalogueTitle')}</h1>
-      <p className="lead">{t('catalogueText')}</p>
       <Form className="filters" key={`${q}-${region}`}>
         <div className="field grow">
           <label htmlFor="search">{t('destinationLabel')}</label>

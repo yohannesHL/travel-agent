@@ -1,7 +1,16 @@
 import type { Destination } from '@travel/contracts';
 import { brand } from '@travel/design-tokens';
 import { formatMoney } from '@travel/i18n';
-import { ArrowRight, ArrowUpRight, Compass } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CarFront,
+  Compass,
+  FileCheck,
+  Hotel,
+  Map as MapIcon,
+  Plane,
+} from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet } from 'react-router-dom';
@@ -26,38 +35,31 @@ export function Layout() {
           <Brand />
         </Link>
         <nav aria-label={t('services')}>
-          <NavLink to="/services/flights">{t('flightsNav')}</NavLink>
-          <NavLink to="/services/hotels">{t('hotelsNav')}</NavLink>
-          <NavLink to="/explore">{t('toursNav')}</NavLink>
-          <details className="more-nav">
-            <summary>
-              {t('moreTravel')}
-              <span aria-hidden="true">⌄</span>
-            </summary>
-            <div className="more-menu">
-              <Link
-                to="/services/cars"
-                onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}
-              >
-                {t('service_cars')}
-              </Link>
-              <Link
-                to="/services/visa"
-                onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}
-              >
-                {t('service_visa')}
-              </Link>
-              <Link
-                to="/services"
-                onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}
-              >
-                {t('services')}
-              </Link>
-            </div>
-          </details>
-          <NavLink to="/bookings">{t('myBookings')}</NavLink>
+          <NavLink to="/services/flights">
+            <Plane size={18} aria-hidden="true" />
+            {t('flightsNav')}
+          </NavLink>
+          <NavLink to="/services/hotels">
+            <Hotel size={18} aria-hidden="true" />
+            {t('hotelsNav')}
+          </NavLink>
+          <NavLink to="/services/tours">
+            <MapIcon size={18} aria-hidden="true" />
+            {t('toursNav')}
+          </NavLink>
+          <NavLink to="/services/cars">
+            <CarFront size={18} aria-hidden="true" />
+            {t('service_cars')}
+          </NavLink>
+          <NavLink to="/services/visa">
+            <FileCheck size={18} aria-hidden="true" />
+            {t('service_visa')}
+          </NavLink>
         </nav>
         <div className="header-actions">
+          <NavLink className="bookings-link" to="/bookings">
+            {t('myBookings')}
+          </NavLink>
           <label className="sr-only" htmlFor="locale">
             {t('language')}
           </label>

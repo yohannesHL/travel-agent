@@ -19,7 +19,6 @@ export default function Explore() {
   });
   return (
     <Screen>
-      <Text style={styles.eyebrow}>{t('flightHeroEyebrow')}</Text>
       <Title>{t('flightHeroTitle')}</Title>
       <Body>{t('flightHeroText')}</Body>
       <Button title={t('searchFlights')} onPress={() => router.push('/services/flights')} />

@@ -32,14 +32,26 @@ test('guest flight search is public and sign-up only occurs at checkout', async 
     .first()
     .getAttribute('href');
   await page.getByRole('link', { name: 'Select', exact: true }).first().click();
-  await expect(page).toHaveURL(/\/account\?returnTo=/);
+  await expect(page).toHaveURL(selected ?? '');
+  await page.getByLabel('Contact name', { exact: true }).fill('Abay Traveller');
+  await page.getByLabel('Email address').fill(`agency-${randomUUID()}@example.test`);
+  await page.getByLabel('Phone number (with country code)').fill('+251911123456');
+  await page.getByLabel('Given names', { exact: true }).fill('Abay');
+  await page.getByLabel('Surname', { exact: true }).fill('Traveller');
+  await page.getByLabel('Date of birth', { exact: true }).fill('1990-01-01');
+  await page.getByLabel('Passport number', { exact: true }).fill('EP1234567');
+  await page.getByLabel('Passport expiry date', { exact: true }).fill('2099-06-01');
+  await page.getByRole('button', { name: 'Review booking', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to sign in', exact: true }).click();
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await page.getByLabel('Your name').fill('Abay Traveller');
   await page.getByLabel('Email address').fill(`agency-${randomUUID()}@example.test`);
   await page.getByLabel('Password', { exact: true }).fill('agency-test-password');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page).toHaveURL(selected ?? '');
-  await expect(page.getByLabel('Passport number', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit details', exact: true }).click();
+  await expect(page.getByLabel('Passport number', { exact: true })).toHaveValue('EP1234567');
+  await expect(page.getByLabel('Phone number (with country code)')).toHaveValue('+251911123456');
   await page.goto(staffUrl);
   await expect(page.getByRole('alert')).toHaveText('An agency staff account is required.');
   const denied = await page.request.get(`${apiUrl}/v1/staff/reservations`);

@@ -7,6 +7,8 @@ import {
   supplierConfirmationSchema,
 } from '@travel/contracts';
 
+import { travelImages } from '../packages/catalog/src/discovery';
+
 const products = inventorySchema.parse([
   {
     id: 'flight-morning',
@@ -30,6 +32,7 @@ const products = inventorySchema.parse([
   },
   {
     id: 'hotel-city',
+    image: travelImages.hotel,
     service: 'hotels',
     title: { en: 'City Garden Hotel', fr: 'Hôtel City Garden' },
     description: {
@@ -40,6 +43,7 @@ const products = inventorySchema.parse([
   },
   {
     id: 'hotel-resort',
+    image: travelImages.resort,
     service: 'hotels',
     title: { en: 'The Terrace Resort', fr: 'The Terrace Resort' },
     description: {
@@ -50,6 +54,7 @@ const products = inventorySchema.parse([
   },
   {
     id: 'car-sedan',
+    image: travelImages.car,
     service: 'cars',
     title: { en: 'Comfort sedan', fr: 'Berline confort' },
     description: { en: 'Air conditioning · 2 large bags', fr: 'Climatisation · 2 grandes valises' },
@@ -57,6 +62,7 @@ const products = inventorySchema.parse([
   },
   {
     id: 'car-van',
+    image: travelImages.road,
     service: 'cars',
     title: { en: 'Family minivan', fr: 'Minibus familial' },
     description: { en: 'Air conditioning · 4 large bags', fr: 'Climatisation · 4 grandes valises' },
@@ -64,6 +70,7 @@ const products = inventorySchema.parse([
   },
   {
     id: 'tour-discover',
+    image: travelImages.bali,
     service: 'tours',
     title: { en: 'Discover & explore', fr: 'Découvrir et explorer' },
     description: {
@@ -74,6 +81,7 @@ const products = inventorySchema.parse([
   },
   {
     id: 'tour-signature',
+    image: travelImages.italy,
     service: 'tours',
     title: { en: 'Signature journey', fr: 'Voyage signature' },
     description: {
@@ -84,6 +92,7 @@ const products = inventorySchema.parse([
   },
   {
     id: 'visa-support',
+    image: travelImages.passport,
     service: 'visa',
     title: { en: 'Application & document assistance', fr: 'Accompagnement visa et documents' },
     description: {

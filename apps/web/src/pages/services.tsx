@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { serviceDiscovery } from '@travel/catalog';
 import {
   initialServiceValues,
   reservationSearchSchema,
@@ -9,22 +10,37 @@ import {
   serviceKinds,
 } from '@travel/contracts';
 import { formatMoney } from '@travel/i18n';
-import { ArrowUpRight, CarFront, FileCheck, Hotel, Map as MapIcon, Plane } from 'lucide-react';
-import { useState } from 'react';
+import {
+  ArrowUpRight,
+  CalendarDays,
+  CarFront,
+  FileCheck,
+  Hotel,
+  Map as MapIcon,
+  MapPin,
+  Plane,
+  Search,
+  SlidersHorizontal,
+  Users,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { type CalendarRange, calendarToday, DatePicker, offsetDate } from '../date-picker';
 import { api, ErrorMessage, useLocale } from '../lib';
+import { ServiceHero, ServiceRecommendations, TravelImage } from '../service-discovery';
 import { Flights } from './flights';
 
 const icons = { flights: Plane, tours: MapIcon, hotels: Hotel, cars: CarFront, visa: FileCheck };
 export function ServiceCards() {
   const { t } = useTranslation();
   return (
-    <div className="service-grid">
+    <div className="service-grid service-image-grid">
       {serviceKinds.map((kind, i) => {
         const Icon = icons[kind];
         return (
           <Link key={kind} to={`/services/${kind}`} className="service-card">
+            <TravelImage image={serviceDiscovery[kind].image} />
             <div className="service-card-top">
               <Icon size={27} strokeWidth={1.4} aria-hidden="true" />
               <span>0{i + 1}</span>
@@ -45,14 +61,8 @@ export function Services() {
   const { t } = useTranslation();
   return (
     <div className="section page">
-      <p className="eyebrow">{t('servicesEyebrow')}</p>
-      <h1>{t('servicesTitle')}</h1>
-      <p className="page-intro">{t('servicesIntro')}</p>
+      <h1>{t('allServices')}</h1>
       <ServiceCards />
-      <div className="agency-note">
-        <strong>{t('licenseStatement')}</strong>
-        <p>{t('partnershipStatement')}</p>
-      </div>
     </div>
   );
 }
@@ -77,12 +87,15 @@ function ServiceForm({ service }: { service: ServiceKind }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const [search] = useSearchParams();
+  const formRef = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<Record<string, string>>(() => ({
     ...initialServiceValues(service),
     ...(service === 'flights' ? { origin: 'ADD', destination: 'LHR' } : {}),
-    ...(service === 'tours' && search.get('destination')
-      ? { destination: (search.get('destination') ?? '').slice(0, 160) }
-      : {}),
+    ...Object.fromEntries(
+      serviceFields[service]
+        .filter((field) => search.has(field.name))
+        .map((field) => [field.name, (search.get(field.name) ?? '').slice(0, 160)]),
+    ),
   }));
   const [invalid, setInvalid] = useState(false);
   const find = useMutation({
@@ -95,27 +108,69 @@ function ServiceForm({ service }: { service: ServiceKind }) {
       return parsed.success ? api.searchOffers(parsed.data) : undefined;
     },
   });
+  const today = calendarToday();
+  const rangeFields =
+    service === 'hotels'
+      ? ['checkIn', 'checkOut']
+      : service === 'cars'
+        ? ['pickupDate', 'dropoffDate']
+        : undefined;
+  const updateValues = (changes: Record<string, string>) => {
+    setValues((current) => ({ ...current, ...changes }));
+    find.reset();
+    setInvalid(false);
+  };
+  const dateRange = (name: string): CalendarRange | undefined => {
+    if (!rangeFields) return undefined;
+    const [startKey, endKey] = rangeFields as [string, string];
+    return {
+      start: values[startKey] ?? '',
+      end: values[endKey] ?? '',
+      startLabel: t(`field_${startKey}`),
+      endLabel: t(`field_${endKey}`),
+      part: name === startKey ? 'start' : 'end',
+      min: today,
+      minNights: service === 'hotels' ? 1 : 0,
+      nights: service === 'hotels',
+      onChange: (start, end) => updateValues({ [startKey]: start, [endKey]: end }),
+    };
+  };
   return (
-    <div className="section page request-page">
-      <Link className="text-link" to="/services">
-        ← {t('services')}
-      </Link>
-      <h1>{t(`service_${service}`)}</h1>
+    <div className="section page service-page">
+      <ServiceHero service={service} />
       <form
-        className="panel request-form"
+        ref={formRef}
+        className={`service-search service-search-${service}`}
+        aria-label={t(`service_${service}`)}
         onSubmit={(e) => {
           e.preventDefault();
           find.mutate();
         }}
       >
-        <div className="form-grid">
+        <div className="service-fields">
           {serviceFields[service]
             .filter((f) => !(f.name === 'returnDate' && values.journeyType === 'oneWay'))
             .map((f) => (
-              <label className="field" key={f.name} htmlFor={`search-${f.name}`}>
-                {t(`field_${f.name}`)}
+              <label
+                className={`field search-field search-field-${f.name}`}
+                key={f.name}
+                htmlFor={`search-${f.name}`}
+              >
+                <span className="search-field-label">
+                  {f.type === 'date' ? (
+                    <CalendarDays size={17} aria-hidden="true" />
+                  ) : f.type === 'number' ? (
+                    <Users size={17} aria-hidden="true" />
+                  ) : f.type === 'select' ? (
+                    <SlidersHorizontal size={17} aria-hidden="true" />
+                  ) : (
+                    <MapPin size={17} aria-hidden="true" />
+                  )}
+                  {t(`field_${f.name}`)}
+                </span>
                 {f.type === 'select' ? (
                   <select
+                    aria-label={t(`field_${f.name}`)}
                     id={`search-${f.name}`}
                     value={values[f.name]}
                     onChange={(e) => {
@@ -129,6 +184,33 @@ function ServiceForm({ service }: { service: ServiceKind }) {
                       </option>
                     ))}
                   </select>
+                ) : f.type === 'date' ? (
+                  <DatePicker
+                    id={`search-${f.name}`}
+                    label={t(`field_${f.name}`)}
+                    value={values[f.name] ?? ''}
+                    min={
+                      rangeFields?.[1] === f.name && values[rangeFields[0] ?? '']
+                        ? offsetDate(
+                            values[rangeFields[0] ?? ''] ?? '',
+                            service === 'hotels' ? 1 : 0,
+                          )
+                        : today
+                    }
+                    range={dateRange(f.name)}
+                    onChange={(value) => {
+                      const changes = { [f.name]: value };
+                      if (rangeFields?.[0] === f.name) {
+                        const endKey = rangeFields[1] ?? '';
+                        if (
+                          values[endKey] &&
+                          (values[endKey] ?? '') < offsetDate(value, service === 'hotels' ? 1 : 0)
+                        )
+                          changes[endKey] = '';
+                      }
+                      updateValues(changes);
+                    }}
+                  />
                 ) : (
                   <input
                     id={`search-${f.name}`}
@@ -145,13 +227,7 @@ function ServiceForm({ service }: { service: ServiceKind }) {
                       });
                       find.reset();
                     }}
-                    min={
-                      f.type === 'date'
-                        ? new Date().toISOString().slice(0, 10)
-                        : f.type === 'number'
-                          ? 1
-                          : undefined
-                    }
+                    min={f.type === 'number' ? 1 : undefined}
                     max={f.max}
                     maxLength={
                       service === 'flights' && ['origin', 'destination'].includes(f.name) ? 3 : 160
@@ -167,18 +243,26 @@ function ServiceForm({ service }: { service: ServiceKind }) {
           </p>
         )}
         <ErrorMessage error={find.error} />
-        <button className="button" type="submit" disabled={find.isPending}>
+        <button className="button service-search-submit" type="submit" disabled={find.isPending}>
+          <Search size={19} aria-hidden="true" />
           {find.isPending ? t('loading') : t('searchAvailability')}
           <ArrowUpRight size={18} aria-hidden="true" />
         </button>
       </form>
+      {find.isPending && (
+        <div className="search-skeleton" role="status" aria-label={t('loading')}>
+          <div />
+          <div />
+        </div>
+      )}
       {find.data && (
         <section className="offer-results" aria-live="polite">
           <h2>{t('availableOptions')}</h2>
           {find.data.length === 0 && <p>{t('noAvailability')}</p>}
           {find.data.map((offer) => (
-            <article className="panel offer-row" key={offer.id}>
-              <div>
+            <article className="stay-result" key={offer.id}>
+              {offer.image && <TravelImage image={offer.image} />}
+              <div className="stay-result-copy">
                 <h3>{offer.title[locale]}</h3>
                 <p>{offer.description[locale]}</p>
                 {offer.segments.map((segment) => (
@@ -189,6 +273,7 @@ function ServiceForm({ service }: { service: ServiceKind }) {
                 ))}
               </div>
               <div className="offer-action">
+                <span className="price-label">{t('bookingTotal')}</span>
                 <strong className="offer-price">{formatMoney(offer.total, locale)}</strong>
                 <Link className="button" to={`/checkout/${offer.id}`}>
                   {t('selectOption')}
@@ -198,6 +283,18 @@ function ServiceForm({ service }: { service: ServiceKind }) {
           ))}
         </section>
       )}
+      <ServiceRecommendations
+        service={service}
+        onChoose={(chosen) => {
+          setValues((current) => ({ ...current, ...chosen }));
+          find.reset();
+          setInvalid(false);
+          formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          formRef.current
+            ?.querySelector<HTMLInputElement>('input[type="date"]')
+            ?.focus({ preventScroll: true });
+        }}
+      />
     </div>
   );
 }

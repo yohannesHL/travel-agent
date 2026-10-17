@@ -4,8 +4,9 @@ import {
   serviceDetailsFromValues,
 } from '@travel/contracts';
 import { ArrowRight, ArrowRightLeft, Plane } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { type CalendarRange, calendarToday, DatePicker } from './date-picker';
 
 export function flightValues(search = new URLSearchParams()) {
   const values: Record<string, string> = {
@@ -26,19 +27,43 @@ export function FlightSearchForm({
   initialValues,
   onSearch,
   pending = false,
+  onValuesChange,
 }: {
   initialValues?: Record<string, string>;
   onSearch: (values: Record<string, string>) => void;
   pending?: boolean;
+  onValuesChange?: (values: Record<string, string>) => void;
 }) {
   const { t } = useTranslation();
+  const dateId = useId();
   const [values, setValues] = useState(() => initialValues ?? flightValues());
   const [invalid, setInvalid] = useState(false);
-  const update = (key: string, value: string) => {
-    setValues((v) => ({ ...v, [key]: value }));
+  const updateValues = (changes: Record<string, string>) => {
+    const next = { ...values, ...changes };
+    setValues(next);
+    onValuesChange?.(next);
     setInvalid(false);
   };
-  const today = new Date().toISOString().slice(0, 10);
+  const update = (key: string, value: string) => {
+    updateValues({
+      [key]: value,
+      ...(key === 'departureDate' && values.returnDate && values.returnDate < value
+        ? { returnDate: '' }
+        : {}),
+    });
+  };
+  const today = calendarToday();
+  const range: Omit<CalendarRange, 'part'> | undefined =
+    values.journeyType === 'oneWay'
+      ? undefined
+      : {
+          start: values.departureDate ?? '',
+          end: values.returnDate ?? '',
+          startLabel: t('field_departureDate'),
+          endLabel: t('field_returnDate'),
+          min: today,
+          onChange: (departureDate, returnDate) => updateValues({ departureDate, returnDate }),
+        };
   return (
     <form
       className="flight-search"
@@ -52,6 +77,13 @@ export function FlightSearchForm({
         if (parsed.success) onSearch(values);
       }}
     >
+      <datalist id="airport-suggestions">
+        {['ADD', 'LHR', 'DXB', 'NBO', 'JED', 'DPS', 'FCO'].map((code) => (
+          <option key={code} value={code}>
+            {t(`city_${code}`)}
+          </option>
+        ))}
+      </datalist>
       <div className="flight-search-top">
         <span className="flight-form-title">
           <Plane size={19} aria-hidden="true" />
@@ -60,6 +92,7 @@ export function FlightSearchForm({
         <label className="journey-choice">
           <span className="sr-only">{t('field_journeyType')}</span>
           <select
+            aria-label={t('field_journeyType')}
             value={values.journeyType}
             onChange={(e) => update('journeyType', e.target.value)}
           >
@@ -80,6 +113,7 @@ export function FlightSearchForm({
             placeholder="ADD"
             value={values.origin}
             onChange={(e) => update('origin', e.target.value.toUpperCase())}
+            list="airport-suggestions"
             autoComplete="off"
           />
           <small>{t(`city_${values.origin}`, { defaultValue: t('airportHelp') })}</small>
@@ -89,7 +123,15 @@ export function FlightSearchForm({
           className="swap-airports"
           aria-label={t('swapAirports')}
           onClick={() =>
-            setValues((v) => ({ ...v, origin: v.destination ?? '', destination: v.origin ?? '' }))
+            (() => {
+              const next = {
+                ...values,
+                origin: values.destination ?? '',
+                destination: values.origin ?? '',
+              };
+              setValues(next);
+              onValuesChange?.(next);
+            })()
           }
         >
           <ArrowRightLeft size={18} aria-hidden="true" />
@@ -105,33 +147,36 @@ export function FlightSearchForm({
             placeholder="LHR"
             value={values.destination}
             onChange={(e) => update('destination', e.target.value.toUpperCase())}
+            list="airport-suggestions"
             autoComplete="off"
           />
           <small>{t(`city_${values.destination}`, { defaultValue: t('airportHelp') })}</small>
         </label>
       </div>
       <div className="flight-dates">
-        <label className="field">
+        <label className="field" htmlFor={`${dateId}-departure`}>
           {t('field_departureDate')}
-          <input
+          <DatePicker
+            id={`${dateId}-departure`}
             name="departureDate"
-            type="date"
-            required
+            label={t('field_departureDate')}
             min={today}
-            value={values.departureDate}
-            onChange={(e) => update('departureDate', e.target.value)}
+            value={values.departureDate ?? ''}
+            onChange={(value) => update('departureDate', value)}
+            range={range ? { ...range, part: 'start' } : undefined}
           />
         </label>
         {values.journeyType !== 'oneWay' && (
-          <label className="field">
+          <label className="field" htmlFor={`${dateId}-return`}>
             {t('field_returnDate')}
-            <input
+            <DatePicker
+              id={`${dateId}-return`}
               name="returnDate"
-              type="date"
-              required
+              label={t('field_returnDate')}
               min={values.departureDate || today}
-              value={values.returnDate}
-              onChange={(e) => update('returnDate', e.target.value)}
+              value={values.returnDate ?? ''}
+              onChange={(value) => update('returnDate', value)}
+              range={range ? { ...range, part: 'end' } : undefined}
             />
           </label>
         )}

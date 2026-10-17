@@ -34,11 +34,16 @@ export const reservationSearchSchema = detailsSchema.superRefine((input, ctx) =>
 });
 export type ReservationSearch = z.infer<typeof reservationSearchSchema>;
 export const localizedTextSchema = z.object({ en: z.string().min(1), fr: z.string().min(1) });
+export const offerImageSchema = z.object({
+  url: z.url().refine((url) => url.startsWith('https://'), 'Use an HTTPS image URL.'),
+  alt: localizedTextSchema,
+});
 export const inventoryItemSchema = z.object({
   id: z.string().min(1),
   service: serviceKindSchema,
   title: localizedTextSchema,
   description: localizedTextSchema,
+  image: offerImageSchema.optional(),
   unitPrice: moneySchema,
 });
 export const inventorySchema = z.array(inventoryItemSchema);
@@ -50,6 +55,7 @@ export const reservationOfferSchema = z.object({
   service: serviceKindSchema,
   title: localizedTextSchema,
   description: localizedTextSchema,
+  image: offerImageSchema.optional(),
   total: moneySchema,
   expiresAt: z.iso.datetime(),
   search: detailsSchema,

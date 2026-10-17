@@ -1,7 +1,7 @@
 import { ApiError } from '@travel/api-client';
 import { colors } from '@travel/design-tokens';
 import { errorKeys } from '@travel/i18n';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -15,10 +15,20 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({
+  children,
+  scrollRef,
+}: {
+  children: ReactNode;
+  scrollRef?: Ref<ScrollView>;
+}) {
   return (
     <SafeAreaView style={styles.safe} edges={['left', 'right']}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.screen}>
+      <ScrollView
+        ref={scrollRef}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.screen}
+      >
         {children}
       </ScrollView>
     </SafeAreaView>

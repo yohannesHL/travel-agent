@@ -38,7 +38,7 @@ test('traveller can register, plan and save an itinerary', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Search availability', exact: true })).toBeVisible();
   await page.getByLabel('Language', { exact: true }).selectOption('fr');
   await expect(
-    page.getByRole('navigation').getByRole('link', { name: 'Mes réservations', exact: true }),
+    page.locator('header').getByRole('link', { name: 'Mes réservations', exact: true }),
   ).toBeVisible();
   expect(await page.locator('html').getAttribute('lang')).toBe('fr');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
@@ -51,7 +51,7 @@ test('traveller can register, plan and save an itinerary', async ({ page }) => {
 test('catalogue search has an honest empty state', async ({ page }) => {
   await page.goto('/explore');
   await page.getByLabel('Where to?').fill('no-such-destination');
-  await page.getByRole('button', { name: 'Explore journeys' }).click();
+  await page.getByRole('button', { name: 'Search tours' }).click();
   await expect(page.getByText('No journeys match your search. Try another place.')).toBeVisible();
 });
 

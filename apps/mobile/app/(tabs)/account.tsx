@@ -1,8 +1,9 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
+import { BookingSummary } from '../../src/booking-summary';
 import {
   api,
   changeLocale,
@@ -19,6 +20,12 @@ export default function Account() {
   const { t } = useTranslation();
   const locale = useLocale();
   const user = useUser();
+  const offer = useQuery({
+    queryKey: ['offer', checkoutId],
+    queryFn: () => api.offer(checkoutId ?? ''),
+    enabled: !!checkoutId,
+    retry: false,
+  });
   const [register, setRegister] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -56,7 +63,15 @@ export default function Account() {
   const language = useMutation({ mutationFn: () => changeLocale(locale === 'en' ? 'fr' : 'en') });
   return (
     <Screen>
-      <Title>{user.data ? t('welcome') : register ? t('registerTitle') : t('accountTitle')}</Title>
+      <Title>
+        {user.data
+          ? t('welcome')
+          : checkoutId
+            ? t(register ? 'createBookingAccount' : 'signInBooking')
+            : register
+              ? t('registerTitle')
+              : t('accountTitle')}
+      </Title>
       {user.isPending ? (
         <Loading />
       ) : user.data ? (
@@ -71,7 +86,7 @@ export default function Account() {
         </>
       ) : (
         <>
-          <Body>{t('accountHint')}</Body>
+          {!checkoutId && <Body>{t('accountHint')}</Body>}
           {register && (
             <Field
               label={t('name')}
@@ -114,6 +129,8 @@ export default function Account() {
           />
         </>
       )}
+      {!user.data && checkoutId && offer.data && <BookingSummary offer={offer.data} />}
+      <ErrorMessage error={offer.error} />
       <ErrorMessage error={auth.error ?? logout.error ?? user.error ?? language.error} />
       <View style={styles.divider} />
       <Text style={styles.label}>{t('language')}</Text>

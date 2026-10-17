@@ -1,0 +1,715 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: Component rules and responsive overrides are grouped together. */
+.header nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.header nav {
+  gap: 22px;
+}
+.bookings-link {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.header-actions {
+  gap: 16px;
+}
+.service-page {
+  padding-top: 30px;
+}
+.service-hero {
+  position: relative;
+  height: 290px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--primary);
+}
+.service-hero > img,
+.service-hero > .image-fallback {
+  width: 100%;
+  height: 100%;
+  object-position: center 55%;
+}
+.service-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #102a3bd9 0%, #102a3b59 55%, #102a3b0d 100%);
+}
+.service-hero h1 {
+  position: absolute;
+  z-index: 1;
+  color: white;
+  bottom: 78px;
+  left: 40px;
+  right: 40px;
+  font-size: clamp(2rem, 3.6vw, 3.7rem);
+  max-width: 700px;
+}
+.service-search {
+  position: relative;
+  margin: -44px 24px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 24px;
+  box-shadow: 0 8px 24px #172f4308;
+  display: grid;
+  gap: 18px;
+}
+.service-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.search-field {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px 8px;
+  gap: 5px;
+  background: var(--surface);
+  min-width: 0;
+}
+.search-field:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.search-field-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.search-field-label svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.search-field input,
+.search-field select {
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  min-height: 36px;
+  font-size: 16px;
+  background: transparent;
+}
+.search-field input:focus-visible,
+.search-field select:focus-visible {
+  outline: none;
+}
+.service-search-submit {
+  justify-self: end;
+  min-width: 230px;
+  gap: 14px;
+}
+.service-search-tours .service-fields {
+  grid-template-columns: 2fr 1.3fr 1fr 1fr;
+}
+.service-recommendations {
+  margin-top: 56px;
+}
+.service-recommendations .section-heading {
+  margin-bottom: 24px;
+}
+.service-recommendations h2 {
+  font-size: clamp(1.65rem, 2.5vw, 2.2rem);
+}
+.recommendation-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+}
+.recommendation-grid:has(> :last-child:nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.recommendation-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: var(--ink);
+}
+.recommendation-card > img,
+.recommendation-card > .image-fallback {
+  width: 100%;
+  aspect-ratio: 1.4;
+  border-radius: 8px;
+  transition: filter 0.2s;
+}
+.recommendation-card:hover > img {
+  filter: brightness(0.92);
+}
+.recommendation-copy {
+  display: grid;
+  position: relative;
+  gap: 4px;
+  padding: 17px 28px 0 0;
+}
+.recommendation-copy strong {
+  font-weight: 500;
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+.recommendation-copy > span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.recommendation-copy svg {
+  position: absolute;
+  right: 0;
+  top: 20px;
+  color: var(--accent);
+}
+.image-fallback {
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.service-image-grid {
+  margin-top: 36px;
+}
+.service-image-grid .service-card {
+  padding: 0 0 24px;
+  overflow: hidden;
+}
+.service-image-grid .service-card > img {
+  width: 100%;
+  height: 180px;
+}
+.service-image-grid .service-card > :not(img):not(.image-fallback) {
+  margin-left: 22px;
+  margin-right: 22px;
+}
+.service-image-grid .service-card-top {
+  padding-top: 22px;
+  margin-bottom: 20px;
+}
+.service-image-grid .service-card > .text-link {
+  margin-top: auto;
+}
+.stay-result {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 200px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+  min-height: 220px;
+}
+.stay-result > img,
+.stay-result > .image-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stay-result:not(:has(> img)):not(:has(> .image-fallback)) {
+  grid-template-columns: minmax(0, 1fr) 200px;
+}
+.stay-result-copy {
+  padding: 28px;
+}
+.stay-result-copy h3 {
+  font-size: 24px;
+}
+.stay-result-copy p {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 12px;
+  max-width: 440px;
+}
+.stay-result .offer-action {
+  padding: 28px;
+  justify-content: center;
+  align-items: stretch;
+  gap: 8px;
+  border-left: 1px solid var(--border);
+}
+.stay-result .offer-price {
+  white-space: nowrap;
+  font-size: 25px;
+}
+.stay-result .button {
+  margin-top: 12px;
+}
+.price-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.offer-results {
+  margin-top: 40px;
+  gap: 18px;
+}
+.search-skeleton {
+  margin-top: 40px;
+  display: grid;
+  gap: 18px;
+}
+.search-skeleton > div {
+  height: 220px;
+  background: var(--soft);
+  border-radius: 10px;
+  animation: search-pulse 1.5s ease-in-out infinite alternate;
+}
+@keyframes search-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+.service-page .flight-booking-layout {
+  display: block;
+}
+.service-page .flight-search-column {
+  position: relative;
+  margin: -44px 24px 0;
+}
+.service-page .flight-search {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 20px;
+  align-items: end;
+}
+.service-page .flight-search-top {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-bottom: 14px;
+}
+.service-page .flight-airports {
+  margin: 0;
+}
+.service-page .flight-dates {
+  margin: 0;
+  align-self: stretch;
+  align-items: end;
+}
+.service-page .flight-dates .field {
+  margin: 0;
+}
+.service-page .flight-submit {
+  grid-column: 3;
+  margin: 0;
+}
+.service-page .flight-search .error {
+  grid-column: 1 / -1;
+}
+.service-page .flight-results:has(> :not(:empty)) {
+  margin-top: 40px;
+}
+.service-page .ticket-body {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+.service-page .ticket-price {
+  border-top: 0;
+  border-left: 1px dashed var(--border);
+  flex-direction: column;
+  align-items: stretch;
+}
+.service-page .ticket-price > strong {
+  margin: 4px 0 18px;
+}
+.checkout-steps {
+  display: flex;
+  padding: 0;
+  list-style: none;
+  gap: 28px;
+  margin: 28px 0 36px;
+}
+.checkout-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.checkout-steps li > span {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.checkout-steps .step-active {
+  color: var(--ink);
+}
+.checkout-steps .step-active > span {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+.checkout-page h1 {
+  font-size: clamp(2rem, 3.5vw, 3.3rem);
+}
+.checkout-page .request-form,
+.auth-panel {
+  border-radius: 10px;
+}
+.checkout-page .request-form h2 {
+  font-size: 24px;
+}
+.checkout-layout {
+  gap: 32px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+}
+.booking-summary {
+  border-radius: 10px;
+  border-top: 1px solid var(--border);
+  overflow: hidden;
+}
+.booking-summary h2 {
+  font-size: 23px;
+  margin: 8px 0 10px;
+}
+.booking-summary > p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.summary-image {
+  width: calc(100% + 60px);
+  max-width: none;
+  height: 170px;
+  margin: -30px -30px 24px;
+}
+.summary-service {
+  color: var(--accent);
+  font-size: 12px;
+}
+.summary-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+.summary-total > span {
+  font-size: 14px;
+}
+.checkout-layout > .booking-summary {
+  position: sticky;
+  top: 25px;
+}
+.checkout-review {
+  display: grid;
+  gap: 28px;
+}
+.checkout-review section h2 {
+  margin-bottom: 14px;
+}
+.checkout-review section p {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.review-traveller {
+  display: grid;
+  gap: 5px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.review-traveller strong {
+  font-weight: 500;
+}
+.review-traveller span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.checkout-auth {
+  max-width: 1150px;
+}
+.checkout-auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 50px;
+}
+.checkout-auth h1 {
+  font-size: 32px;
+  margin-bottom: 28px;
+}
+.checkout-auth-summary > a {
+  margin-top: 20px;
+}
+.checkout-auth .auth-panel {
+  padding: 32px;
+}
+.auth-form-wrap {
+  min-width: 0;
+}
+.filters {
+  border-radius: 8px;
+}
+@media (max-width: 1250px) {
+  .header {
+    flex-wrap: wrap;
+    padding-top: 16px;
+  }
+  .header nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    gap: 36px;
+  }
+  .header-actions {
+    margin-left: auto;
+  }
+  .service-page .flight-search {
+    grid-template-columns: 1fr 1fr;
+  }
+  .service-page .flight-airports {
+    grid-column: 1 / -1;
+  }
+  .service-page .flight-submit {
+    grid-column: 2;
+  }
+}
+@media (max-width: 850px) {
+  .service-hero {
+    height: 240px;
+  }
+  .service-hero h1 {
+    left: 28px;
+  }
+  .service-fields,
+  .service-search-tours .service-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .recommendation-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stay-result {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .stay-result-copy {
+    padding: 22px;
+  }
+  .stay-result .offer-action {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    padding: 16px 22px;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  .stay-result .button {
+    margin: 0 0 0 auto;
+  }
+  .checkout-auth-layout,
+  .checkout-layout {
+    gap: 24px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .checkout-layout > .booking-summary {
+    position: static;
+    order: 0;
+  }
+}
+@media (max-width: 600px) {
+  .header {
+    padding: 14px 5% 0;
+  }
+  .header-actions {
+    gap: 8px;
+  }
+  .header-actions .bookings-link {
+    font-size: 11px;
+  }
+  .header-actions .account-link {
+    border: 0;
+    padding: 0 0 0 6px;
+    max-width: 95px;
+  }
+  .header nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .header nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.3;
+    padding: 12px 0;
+    font-size: 11px;
+  }
+  .header nav svg {
+    width: 20px;
+    height: 20px;
+  }
+  .service-page {
+    padding-top: 18px;
+  }
+  .service-hero {
+    height: 210px;
+    border-radius: 8px;
+  }
+  .service-hero h1 {
+    left: 22px;
+    right: 22px;
+    bottom: 65px;
+    font-size: 30px;
+  }
+  .service-search,
+  .service-page .flight-search-column {
+    margin: -35px 10px 0;
+  }
+  .service-search {
+    padding: 16px;
+    gap: 15px;
+  }
+  .service-fields {
+    gap: 10px;
+  }
+  .search-field {
+    padding: 10px 8px 6px;
+  }
+  .search-field-label {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .search-field-label svg {
+    width: 14px;
+  }
+  .search-field input,
+  .search-field select {
+    font-size: 16px;
+  }
+  .search-field-destination,
+  .search-field-pickup,
+  .search-field-dropoff,
+  .search-field-purpose,
+  .search-field-assistance,
+  .search-field-preference {
+    grid-column: 1 / -1;
+  }
+  .service-search-submit {
+    width: 100%;
+    min-width: 0;
+  }
+  .service-recommendations {
+    margin-top: 38px;
+  }
+  .service-recommendations .section-heading {
+    align-items: center;
+    gap: 20px;
+  }
+  .service-recommendations h2 {
+    font-size: 25px;
+  }
+  .recommendation-grid,
+  .recommendation-grid:has(> :last-child:nth-child(3)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 14px;
+  }
+  .recommendation-grid:has(> :last-child:nth-child(3)) > :last-child {
+    grid-column: 1 / -1;
+  }
+  .recommendation-grid:has(> :last-child:nth-child(3)) > :last-child > img {
+    aspect-ratio: 2.3;
+  }
+  .recommendation-copy {
+    padding: 12px 0 0;
+  }
+  .recommendation-copy strong {
+    font-size: 18px;
+  }
+  .recommendation-copy > span {
+    font-size: 12px;
+  }
+  .recommendation-copy svg {
+    display: none;
+  }
+  .stay-result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stay-result > img,
+  .stay-result > .image-fallback {
+    height: 200px;
+  }
+  .stay-result:not(:has(> img)):not(:has(> .image-fallback)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stay-result-copy {
+    padding: 20px;
+  }
+  .stay-result .offer-action {
+    flex-wrap: wrap;
+    padding: 16px 20px;
+  }
+  .stay-result .offer-price {
+    font-size: 22px;
+  }
+  .service-page .flight-search {
+    padding: 18px;
+    display: block;
+  }
+  .service-page .flight-search-top {
+    margin-bottom: 16px;
+  }
+  .service-page .flight-dates {
+    margin-top: 18px;
+  }
+  .service-page .flight-submit {
+    margin-top: 20px;
+  }
+  .service-page .ticket-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .service-page .ticket-price {
+    border-left: 0;
+    border-top: 1px dashed var(--border);
+    flex-direction: row;
+    align-items: center;
+  }
+  .service-page .ticket-price > strong {
+    margin: 0 auto 0 0;
+  }
+  .checkout-steps {
+    gap: 12px;
+    justify-content: space-between;
+    margin: 20px 0 28px;
+  }
+  .checkout-steps li {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .checkout-steps li > span {
+    width: 23px;
+    height: 23px;
+  }
+  .checkout-page .request-form,
+  .booking-summary {
+    padding: 22px;
+  }
+  .summary-image {
+    width: calc(100% + 44px);
+    margin: -22px -22px 20px;
+  }
+  .checkout-auth .auth-panel {
+    padding: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-skeleton > div {
+    animation: none;
+  }
+}
+
+.checkout-inline-auth form {
+  display: grid;
+  gap: 18px;
+}
+.checkout-inline-auth > .text-link {
+  margin-top: 24px;
+}

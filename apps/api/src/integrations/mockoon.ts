@@ -59,6 +59,7 @@ export function createMockoonProvider(baseUrl: string, fetcher = fetch): Reserva
         service: input.service,
         title: item.title,
         description: item.description,
+        image: item.image,
         total: {
           ...item.unitPrice,
           amount: Math.round(item.unitPrice.amount * units * cabinMultiplier),

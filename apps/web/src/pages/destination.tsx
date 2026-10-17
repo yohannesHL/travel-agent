@@ -1,8 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { formatMoney } from '@travel/i18n';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { calendarToday, DatePicker } from '../date-picker';
 import { api, ErrorMessage, Loading, nextDate, queryClient, useLocale } from '../lib';
 
 export function DestinationPage() {
@@ -10,6 +12,7 @@ export function DestinationPage() {
   const { t } = useTranslation();
   const locale = useLocale();
   const navigate = useNavigate();
+  const [startDate, setStartDate] = useState(nextDate);
   const destination = useQuery({
     queryKey: ['destination', slug, locale],
     queryFn: () => api.destination(slug, locale),
@@ -78,13 +81,13 @@ export function DestinationPage() {
           >
             <div className="field">
               <label htmlFor="departure">{t('startDate')}</label>
-              <input
-                type="date"
+              <DatePicker
+                label={t('startDate')}
                 id="departure"
                 name="startDate"
-                min={new Date().toISOString().slice(0, 10)}
-                defaultValue={nextDate()}
-                required
+                min={calendarToday()}
+                value={startDate}
+                onChange={setStartDate}
               />
             </div>
             <div className="field">

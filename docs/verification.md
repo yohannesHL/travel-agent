@@ -65,3 +65,24 @@ This supersedes the earlier request/quote workflow verification above.
 - `pnpm check` passed with the disposable database: all lint/type checks, 30 tests including PostgreSQL persistence/transfer/concurrent booking checks, and API/customer/staff builds.
 - All 14 Playwright journeys passed on desktop and phone viewports, including anonymous flight/hotel search, checkout sign-up with the selected offer retained, required passports, guest itinerary edits across reload and account creation, and separate staff access.
 - Expo compatibility check and iOS/Android Hermes exports passed. No physical device was exercised. The preview remains on ports 5186/5187 with API 4017; no live supplier or payment mode was enabled.
+
+
+## Service discovery and checkout refinement — 17 October 2026
+
+- Compared Expedia’s service tabs/search groups, Trip.com’s hotel search and official guest-booking guide, and Ocado’s published browse-before-registration guidance. The final flow is public search → selection → details → review → inline authentication → explicit confirmation. All five services use this flow on web and Expo; the reservation API still requires authentication.
+- Added shared service photography and actionable recommendations, offer images in the supplier contract/Mockoon fixtures, result and booking-summary photography, airport suggestions and grouped search controls. Images are optional for providers without media. No supplier credentials, live bookings or payment integrations were added.
+- Replaced the customer’s “More travel” dropdown with all five service links, removed the licence/partnership note and redundant heading copy, and aligned English/French content.
+- Inline authentication preserves only the active offer query and in-memory checkout details while clearing other account-scoped caches. Passports are never added to local/session storage. Final confirmation remains explicit after authentication; failed authentication does not place a booking.
+- `pnpm check` passed: lint, all workspace types, 29 tests and API/customer/staff production builds. The optional PostgreSQL test was skipped without `TEST_DATABASE_URL`; no database schema or migration changed in this refinement.
+- All 22 Playwright journeys passed at 1440×1000 and 375×812. Coverage includes all five services, guest checkout, inline registration, traveller/passport retention across sign-in, editing before confirmation, cancellation/history, French navigation, recommendation prefills, itinerary ownership and separate staff access.
+- Expo SDK dependency check and iOS/Android Hermes exports passed. No device/simulator testing was performed. Inspected hotel search/results and checkout on desktop and phone layouts. The existing non-blocking web bundle-size warning remains.
+
+References: [Expedia](https://www.expedia.com/), [Trip.com booking guide](https://www.trip.com/ask/questions/how-to-book-a-flight-for-someone-else.html), [Ocado registration guidance](https://help.ocado.com/hc/en-us/articles/360017551172-Do-I-have-to-register-before-I-can-shop).
+
+## Travel datepicker — 17 October 2026
+
+- Added a shared web calendar using [DayPicker](https://daypicker.dev/guides/input-fields), with a two-month desktop dialog and single-month phone sheet. Flights, hotels and cars select connected ranges; tours, visa services, itineraries and passport fields use single-date selection. Typed entry remains available.
+- Hotel stays require at least one night; same-day flight returns and car hire remain supported. Past travel dates and invalid end dates are unavailable, month-boundary stays advance the calendar, and changing a start date clears an invalid end date. Changes are applied together or discarded on dismissal.
+- Added English/French calendar labels, month/year navigation for single dates, keyboard date navigation, focus restoration, Escape dismissal and native dialog focus containment. Calendar date serialization avoids UTC day shifts.
+- `pnpm check` passed: lint, all workspace types, 29 unit/API tests and API/customer/staff builds. One optional PostgreSQL test was skipped; no database changes were made. The existing web bundle-size warning remains.
+- All 28 Playwright journeys passed on desktop and phone. Calendar coverage includes valid hotel ranges, night counts, same-day returns, one-way flights, French navigation, birth-date year selection, month boundaries, cancelling edits, keyboard selection and viewport bounds. Reviewed desktop and phone screenshots. Expo UI was unchanged by this datepicker update.

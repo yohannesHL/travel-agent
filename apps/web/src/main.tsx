@@ -16,6 +16,9 @@ import { TripPage, Trips } from './pages/trips';
 import '@fontsource-variable/outfit';
 import './styles.css';
 import './refinements.css';
+import './journeys.css';
+import '@daypicker/react/style.css';
+import './date-picker.css';
 
 for (const [key, value] of Object.entries(colors))
   document.documentElement.style.setProperty(`--${key}`, value);

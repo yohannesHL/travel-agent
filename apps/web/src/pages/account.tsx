@@ -1,28 +1,22 @@
-import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { AuthFields } from '../auth-fields';
+import { CheckoutSteps, OfferSummary, offerSearchPath } from '../booking-summary';
 import { api, ErrorMessage, Loading, queryClient, useUser } from '../lib';
 
 export function Account() {
   const { t } = useTranslation();
-  const [register, setRegister] = useState(false);
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const user = useUser();
-  const auth = useMutation({
-    mutationFn: (input: { email: string; password: string; name: string }) =>
-      register ? api.register(input) : api.login(input),
-    onSuccess: ({ user: account }) => {
-      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
-      queryClient.setQueryData(['me'], account);
-      const returnTo = params.get('returnTo');
-      navigate(
-        returnTo?.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('\\')
-          ? returnTo
-          : '/trips',
-      );
-    },
+  const returnTo = params.get('returnTo');
+  const checkoutId = /^\/checkout\/([a-f0-9-]{36})$/.exec(returnTo ?? '')?.[1];
+  const offer = useQuery({
+    queryKey: ['offer', checkoutId],
+    queryFn: () => api.offer(checkoutId ?? ''),
+    enabled: !!checkoutId,
+    retry: false,
   });
   const logout = useMutation({
     mutationFn: api.logout,
@@ -32,6 +26,7 @@ export function Account() {
     },
   });
   if (user.isPending) return <Loading />;
+  if (user.data && checkoutId) return <Navigate to={`/checkout/${checkoutId}`} replace />;
   if (user.data)
     return (
       <div className="section page narrow">
@@ -55,74 +50,42 @@ export function Account() {
       </div>
     );
   return (
-    <div className="auth-page">
-      <div className="auth-story">
-        <p className="eyebrow">{t('eyebrow')}</p>
-        <h1>{t('accountTitle')}</h1>
-        <p>{t('accountHint')}</p>
-      </div>
-      <div className="panel auth-panel">
-        <h2>{register ? t('registerTitle') : t('welcome')}</h2>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            const values = new FormData(event.currentTarget);
-            auth.mutate({
-              name: String(values.get('name') ?? ''),
-              email: String(values.get('email')),
-              password: String(values.get('password')),
-            });
-          }}
-        >
-          {register && (
-            <div className="field">
-              <label htmlFor="name">{t('name')}</label>
-              <input
-                id="name"
-                name="name"
-                autoComplete="name"
-                minLength={2}
-                maxLength={100}
-                required
-              />
-            </div>
-          )}
-          <div className="field">
-            <label htmlFor="email">{t('email')}</label>
-            <input type="email" id="email" name="email" autoComplete="email" required />
+    <div className={checkoutId ? 'section page checkout-auth' : 'auth-page'}>
+      {checkoutId ? (
+        <CheckoutSteps current={2} />
+      ) : (
+        <div className="auth-story">
+          <h1>{t('accountTitle')}</h1>
+        </div>
+      )}
+      <div className={checkoutId ? 'checkout-auth-layout' : 'auth-form-wrap'}>
+        <div className="panel auth-panel">
+          <h2>{t(checkoutId ? 'signInBooking' : 'accountAccess')}</h2>
+          <AuthFields
+            onAuthenticated={() =>
+              navigate(
+                returnTo?.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('\\')
+                  ? returnTo
+                  : '/trips',
+              )
+            }
+          />
+          <ErrorMessage error={user.error} />
+        </div>
+        {checkoutId && (
+          <div className="checkout-auth-summary">
+            {offer.isPending ? (
+              <Loading />
+            ) : offer.data ? (
+              <OfferSummary offer={offer.data} />
+            ) : (
+              <ErrorMessage error={offer.error} />
+            )}
+            <Link className="text-link" to={offer.data ? offerSearchPath(offer.data) : '/services'}>
+              ← {t('backToSearch')}
+            </Link>
           </div>
-          <div className="field">
-            <label htmlFor="password">{t('password')}</label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              autoComplete={register ? 'new-password' : 'current-password'}
-              minLength={12}
-              maxLength={128}
-              aria-describedby="password-help"
-              required
-            />
-            <small id="password-help">{t('passwordHelp')}</small>
-          </div>
-          <ErrorMessage error={auth.error ?? user.error} />
-          <button type="submit" className="button wide" disabled={auth.isPending}>
-            {auth.isPending ? t('loading') : register ? t('register') : t('signIn')}
-          </button>
-        </form>
-        <p className="small">
-          {register ? t('hasAccount') : t('noAccount')}{' '}
-          <button
-            className="inline-button"
-            type="button"
-            onClick={() => {
-              setRegister(!register);
-              auth.reset();
-            }}
-          >
-            {register ? t('signIn') : t('register')}
-          </button>
-        </p>
+        )}
       </div>
     </div>
   );
