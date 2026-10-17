@@ -1,0 +1,6 @@
+Janka Express mark — preview concept
+Generator: built-in image_gen tool, transparent background.
+Asset: apps/web/public/janka-mark.png (also used by the staff app).
+
+Prompt:
+Use case: logo-brand. Create ONE elegant, original symbol for Janka Express, an Ethiopian travel and air ticket agency. Asset: a compact standalone brand mark for a website header and app icon, with no words or lettering beyond the abstract J shape. Design a strong, minimal capital J monogram whose rising top stroke is a single swept aircraft wing, suggesting careful service and forward flight. Quiet premium aviation identity, precise flat vector-like shapes, generous negative space, optically balanced. Main shape solid midnight navy #172f43; a single restrained copper #ad6240 wing accent. Avoid literal airplanes, globes, map pins, circles, badges, thin outlines, gradients, shadows, 3D effects, metallic effects, mockups, and any text. Composition: square image, symbol centered and occupying around 85 percent of the canvas, minimal outer padding, easy to read at 40 pixels. Genuinely transparent background; no white or colored rectangle. Render only this one clean symbol.

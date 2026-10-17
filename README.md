@@ -1,4 +1,4 @@
-# Abay Air & Travel · travel-agent
+# Janka Express · travel-agent
 
 A runnable travel platform scaffold: **React + TypeScript + Hono + Expo + i18n + self-hosted Payload CMS**. The web landing page and traveller app share one React application. There is no Hugo dependency.
 
@@ -91,7 +91,7 @@ Published changes appear in customer searches and are checked again before booki
 
 The existing hotel supplier integration is retained. Each service can later switch to `supplier` independently without changing checkout. Flights continue using the supplier adapter. Local confirmations still use Mockoon; the CMS manages catalogue content, not reservations or payment. With `CONTENT_MODE=demo`, the same catalogue uses explicit in-process seed data instead of Payload.
 
-The sample service catalogue contains **4 hotels, 6 tours, 4 car-hire options and 5 visa/document services**. Descriptions reflect the service categories in the supplied Janka Express company profile; property names, prices and availability are illustrative, not contracted supplier inventory. Abay Air & Travel remains the marketing name. The footer identifies Janka Express Travel Agency and links its confirmed phone and WhatsApp number; Telegram and Facebook remain unlinked until their accounts exist.
+The sample service catalogue contains **4 hotels, 6 tours, 4 car-hire options and 5 visa/document services**. Descriptions reflect the service categories in the supplied Janka Express company profile; property names, prices and availability are illustrative, not contracted supplier inventory. Janka Express is the customer-facing name; Janka Express Travel Agency is the company name. The footer identifies Janka Express Travel Agency and links its confirmed phone and WhatsApp number; Telegram and Facebook remain unlinked until their accounts exist.
 
 Normal seeding never overwrites existing content. To refresh only the known sample listing references after backing up editorial changes, use `CMS_REFRESH_SAMPLE_CONTENT=1 pnpm cms:seed`. Add `CMS_IMPORT_SAMPLE_IMAGES=1` to import the sample photos into the local media library; this requires network access and reuses images already imported. Other listings and existing destinations are preserved.
 
@@ -142,7 +142,7 @@ Upstream references: [Hono](https://hono.dev/docs/getting-started/nodejs), [Expo
 
 ## Full-service booking
 
-The agency is positioned as a licensed air-ticket issuer in Ethiopia, with international issuing partnerships planned. The shared Abay identity uses midnight navy, warm ivory and copper, with local Outfit typography on the web.
+The agency is positioned as a licensed air-ticket issuer in Ethiopia, with international issuing partnerships planned. The shared Janka Express identity uses midnight navy, warm ivory and copper, with local Outfit typography on the web.
 
 - `/services`: flights, tours, hotels, car hire and visa/document assistance.
 - `/checkout/:offerId`: contact and passenger details; passport information is required for flights.

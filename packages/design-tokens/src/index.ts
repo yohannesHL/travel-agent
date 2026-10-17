@@ -1,7 +1,7 @@
 export const brand = {
-  name: 'Abay Air & Travel',
-  shortName: 'Abay',
-  descriptor: 'Air & Travel',
+  name: 'Janka Express',
+  shortName: 'Janka Express',
+  descriptor: 'Travel Agency',
   companyName: 'Janka Express Travel Agency',
   phone: '+251 910 528 182',
   phoneHref: 'tel:+251910528182',
