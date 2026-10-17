@@ -19,7 +19,7 @@ export const destinationSchema = z.object({
   image: z.url(),
   imageAlt: z.string(),
   durationDays: z.number().int().min(1).max(30),
-  price: moneySchema,
+  price: moneySchema.optional(),
   tags: z.array(z.string()),
   highlights: z.array(z.string()),
 });

@@ -54,19 +54,27 @@ export default function Destination() {
       {item.highlights.map((highlight) => (
         <Body key={highlight}>• {highlight}</Body>
       ))}
-      <Text style={styles.subtitle}>
-        {formatMoney(item.price, locale)} {t('perPerson')}
-      </Text>
-      <Button
-        secondary
-        title={t('searchAvailability')}
-        onPress={() =>
-          router.push({
-            pathname: '/services/[service]',
-            params: { service: 'tours', destination: item.name },
-          })
-        }
-      />
+      {item.price && (
+        <Text style={styles.subtitle}>
+          {formatMoney(item.price, locale)} {t('perPerson')}
+        </Text>
+      )}
+      {item.price && (
+        <Button
+          secondary
+          title={t('searchAvailability')}
+          onPress={() =>
+            router.push({
+              pathname: '/services/[service]',
+              params: {
+                service: 'tours',
+                destination: item.name,
+                durationDays: String(item.durationDays),
+              },
+            })
+          }
+        />
+      )}
       <Field
         label={`${t('startDate')} (YYYY-MM-DD)`}
         value={startDate}

@@ -1,6 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { serviceDiscovery } from '@travel/catalog';
-import { listingSearchValues, type ReservationOffer, type ServiceKind } from '@travel/contracts';
+import {
+  listingSearchValues,
+  type ReservationOffer,
+  type ServiceKind,
+  type ServiceListing,
+} from '@travel/contracts';
 import { formatMoney } from '@travel/i18n';
 import { ArrowUpRight, Image as ImageIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -76,32 +81,7 @@ export function ServiceRecommendations({
           {listings.data?.length === 0 && <p>{t('noAvailability')}</p>}
           <div className="recommendation-grid">
             {listings.data?.map((listing) => (
-              <article key={listing.id} className="catalog-listing">
-                <button
-                  type="button"
-                  className="recommendation-card"
-                  onClick={() => onChoose(listingSearchValues(listing, locale))}
-                >
-                  <TravelImage image={listing.image} />
-                  <span className="recommendation-copy">
-                    <strong>{listing.title[locale]}</strong>
-                    <span>{listing.description[locale]}</span>
-                    <span className="listing-price">
-                      {formatMoney(listing.unitPrice, locale)} ·{' '}
-                      {t(`listingUnit_${listing.priceUnit}`)}
-                    </span>
-                    <ArrowUpRight size={21} aria-hidden="true" />
-                  </span>
-                </button>
-                {listing.service === 'tours' && listing.destinationSlug && (
-                  <Link
-                    className="text-link listing-details"
-                    to={`/destinations/${listing.destinationSlug}`}
-                  >
-                    {t('listingItinerary')}
-                  </Link>
-                )}
-              </article>
+              <CatalogListing key={listing.id} listing={listing} onChoose={onChoose} />
             ))}
           </div>
         </>
@@ -125,5 +105,58 @@ export function ServiceRecommendations({
         </div>
       )}
     </section>
+  );
+}
+
+function CatalogListing({
+  listing,
+  onChoose,
+}: {
+  listing: ServiceListing;
+  onChoose: (values: Record<string, string>) => void;
+}) {
+  const locale = useLocale();
+  const { t } = useTranslation();
+  const detailsUrl = listing.destinationSlug
+    ? `/destinations/${listing.destinationSlug}`
+    : undefined;
+  const content = (
+    <>
+      <TravelImage image={listing.image} />
+      <span className="recommendation-copy">
+        <strong>{listing.title[locale]}</strong>
+        <span>{listing.description[locale]}</span>
+        {listing.available && listing.unitPrice && (
+          <span className="listing-price">
+            {formatMoney(listing.unitPrice, locale)} · {t(`listingUnit_${listing.priceUnit}`)}
+          </span>
+        )}
+        {(listing.available || detailsUrl) && <ArrowUpRight size={21} aria-hidden="true" />}
+      </span>
+    </>
+  );
+  return (
+    <article className="catalog-listing">
+      {listing.available ? (
+        <button
+          type="button"
+          className="recommendation-card"
+          onClick={() => onChoose(listingSearchValues(listing, locale))}
+        >
+          {content}
+        </button>
+      ) : detailsUrl ? (
+        <Link className="recommendation-card" to={detailsUrl}>
+          {content}
+        </Link>
+      ) : (
+        <div className="recommendation-card">{content}</div>
+      )}
+      {listing.available && listing.service === 'tours' && detailsUrl && (
+        <Link className="text-link listing-details" to={detailsUrl}>
+          {t('listingItinerary')}
+        </Link>
+      )}
+    </article>
   );
 }

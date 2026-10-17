@@ -57,7 +57,13 @@ export function ServiceRecommendations({
                 accessibilityRole="button"
                 accessibilityLabel={listing.title[locale]}
                 style={styles.card}
-                onPress={() => onChoose(listingSearchValues(listing, locale))}
+                disabled={!listing.available && !listing.destinationSlug}
+                onPress={() =>
+                  listing.available
+                    ? onChoose(listingSearchValues(listing, locale))
+                    : listing.destinationSlug &&
+                      router.push(`/destinations/${listing.destinationSlug}`)
+                }
               >
                 <Image
                   source={{ uri: listing.image.url }}
@@ -67,13 +73,15 @@ export function ServiceRecommendations({
                 <View style={styles.cardBody}>
                   <Text style={styles.subtitle}>{listing.title[locale]}</Text>
                   <Body>{listing.description[locale]}</Body>
-                  <Body>
-                    {formatMoney(listing.unitPrice, locale)} ·{' '}
-                    {t(`listingUnit_${listing.priceUnit}`)}
-                  </Body>
+                  {listing.available && listing.unitPrice && (
+                    <Body>
+                      {formatMoney(listing.unitPrice, locale)} ·{' '}
+                      {t(`listingUnit_${listing.priceUnit}`)}
+                    </Body>
+                  )}
                 </View>
               </Pressable>
-              {listing.service === 'tours' && listing.destinationSlug && (
+              {listing.available && listing.service === 'tours' && listing.destinationSlug && (
                 <Pressable
                   accessibilityRole="link"
                   onPress={() => router.push(`/destinations/${listing.destinationSlug}`)}

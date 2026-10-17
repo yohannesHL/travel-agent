@@ -13,7 +13,9 @@ export interface ServiceCatalog {
 }
 export const demoServiceCatalog: ServiceCatalog = {
   async listings(service) {
-    return sampleServiceListings().filter((item) => item.service === service && item.available);
+    return sampleServiceListings().filter(
+      (item) => item.service === service && (item.available || service === 'tours'),
+    );
   },
 };
 const localized = z
@@ -37,6 +39,7 @@ const documentSchema = z
       .nullish(),
     searchTerms: z.array(z.object({ label: z.string() })).nullish(),
     destinationSlug: z.string().nullish(),
+    unitPrice: z.object({ amount: z.number().nullish(), currency: z.string().nullish() }).nullish(),
   })
   .passthrough();
 
@@ -54,7 +57,7 @@ export function cmsServiceCatalog(baseUrl: string, fetcher = fetch): ServiceCata
             page: String(page),
             sort: 'sortOrder',
             'where[_status][equals]': 'published',
-            'where[available][equals]': 'true',
+            ...(service === 'tours' ? {} : { 'where[available][equals]': 'true' }),
             'where[service][equals]': service,
           }).toString();
           const response = await fetcher(url, { signal: AbortSignal.timeout(5000) });
@@ -71,6 +74,7 @@ export function cmsServiceCatalog(baseUrl: string, fetcher = fetch): ServiceCata
             const item = serviceListingSchema.parse({
               ...doc,
               id: doc.slug,
+              unitPrice: doc.unitPrice?.amount == null ? undefined : doc.unitPrice,
               image: {
                 url: photoUrl?.href || doc.image,
                 alt: { en: altEn, fr: doc.imageAlt?.fr || doc.photo?.alt?.fr || altEn },
@@ -82,7 +86,8 @@ export function cmsServiceCatalog(baseUrl: string, fetcher = fetch): ServiceCata
               assistance: doc.assistance ?? 'visaApplication',
               durationDays: doc.durationDays ?? 7,
             });
-            if (item.service === service && item.available) listings.push(item);
+            if (item.service === service && (item.available || service === 'tours'))
+              listings.push(item);
           }
           if (!result.hasNextPage) return listings;
         }

@@ -17,7 +17,12 @@ const normalize = (value: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 function matches(item: ServiceListing, input: ReservationSearch) {
-  if (input.service === 'flights' || !item.available || item.service !== input.service)
+  if (
+    input.service === 'flights' ||
+    !item.available ||
+    !item.unitPrice ||
+    item.service !== input.service
+  )
     return false;
   if (input.listingId && item.id !== input.listingId) return false;
   const location = input.service === 'cars' ? input.details.pickup : input.details.destination;
@@ -48,6 +53,8 @@ function matches(item: ServiceListing, input: ReservationSearch) {
   return true;
 }
 function total(item: ServiceListing, input: ReservationSearch) {
+  if (!item.unitPrice)
+    throw new AppError('offer_expired', 'This option has no published price.', 409);
   const d = input.details as Record<string, string | number>;
   const days = (start: string, end: string) =>
     Math.max(1, Math.round((Date.parse(String(d[end])) - Date.parse(String(d[start]))) / 86400000));

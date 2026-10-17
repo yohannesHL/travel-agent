@@ -139,13 +139,17 @@ export function DestinationCard({ destination }: { destination: Destination }) {
       </div>
       <div className="card-meta">
         <span>{destination.country}</span>
-        <span>{destination.tags[0]}</span>
+        <span>
+          {destination.tags.find((tag) => tag !== destination.country && tag !== destination.name)}
+        </span>
       </div>
       <h3>{destination.name}</h3>
-      <p>
-        {t('from')} <strong>{formatMoney(destination.price, locale)}</strong>{' '}
-        <span>{t('perPerson')}</span>
-      </p>
+      {destination.price && (
+        <p>
+          {t('from')} <strong>{formatMoney(destination.price, locale)}</strong>{' '}
+          <span>{t('perPerson')}</span>
+        </p>
+      )}
     </Link>
   );
 }

@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { sampleServiceListings } from '@travel/catalog';
-import type { ReservationSearch, ServiceListing } from '@travel/contracts';
+import {
+  type ReservationSearch,
+  type ServiceListing,
+  serviceListingSchema,
+} from '@travel/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app';
 import { bookingProvider, demoContent } from '../providers';
@@ -77,7 +81,10 @@ describe('managed service catalogue', () => {
     const offer = (await f.catalog.search(hotelSearch))[0];
     if (!offer) throw new Error('Missing seeded hotel');
     f.replace(
-      f.items.map((item) => ({ ...item, unitPrice: { ...item.unitPrice, amount: 1000000 } })),
+      f.items.map((item) => ({
+        ...item,
+        unitPrice: { currency: item.unitPrice?.currency ?? 'ETB', amount: 1000000 },
+      })),
     );
     expect((await f.catalog.revalidate(offer)).total.amount).toBe(6000000);
     f.replace([]);
@@ -172,7 +179,10 @@ describe('managed service catalogue', () => {
       passengers: [],
     };
     f.replace(
-      f.items.map((item) => ({ ...item, unitPrice: { ...item.unitPrice, amount: 1000000 } })),
+      f.items.map((item) => ({
+        ...item,
+        unitPrice: { currency: item.unitPrice?.currency ?? 'ETB', amount: 1000000 },
+      })),
     );
     expect((await call('/reservations', checkout, account.token)).status).toBe(409);
     expect(f.external.book).not.toHaveBeenCalled();
@@ -267,5 +277,41 @@ describe('Payload service catalogue boundary', () => {
         Response.json({ docs: [{ _status: 'draft' }], hasNextPage: false }),
       ).listings('hotels'),
     ).rejects.toMatchObject({ code: 'content_unavailable' });
+  });
+});
+
+describe('unpriced official tour packages', () => {
+  it('publishes a tour for discovery but does not offer a booking until staff sets a price and availability', async () => {
+    const sample = sampleServiceListings().find((item) => item.service === 'tours');
+    if (!sample) throw new Error('Missing fixture');
+    const raw = {
+      ...sample,
+      slug: sample.id,
+      _status: 'published',
+      available: false,
+      unitPrice: { amount: null as number | null, currency: 'ETB' },
+      image: sample.image.url,
+      imageAlt: sample.image.alt,
+      searchTerms: [{ label: 'Bali' }],
+    };
+    const catalog = cmsServiceCatalog('http://localhost:3001', async () =>
+      Response.json({ docs: [raw], hasNextPage: false }),
+    );
+    const [tour] = await catalog.listings('tours');
+    expect(tour).toMatchObject({ available: false });
+    expect(tour?.unitPrice).toBeUndefined();
+    expect(serviceListingSchema.safeParse({ ...tour, available: true }).success).toBe(false);
+    const fulfilment = fixture().external;
+    const provider = createCatalogProvider(catalog, fulfilment);
+    const search: ReservationSearch = {
+      service: 'tours',
+      details: { destination: 'Bali', departureDate: '2099-05-01', travellers: 1, durationDays: 7 },
+    };
+    expect(await provider.search(search)).toEqual([]);
+    expect(fulfilment.book).not.toHaveBeenCalled();
+    raw.unitPrice = { amount: 150000, currency: 'ETB' };
+    raw.available = true;
+    const offers = await provider.search(search);
+    expect(offers[0]?.total).toEqual({ amount: 150000, currency: 'ETB' });
   });
 });

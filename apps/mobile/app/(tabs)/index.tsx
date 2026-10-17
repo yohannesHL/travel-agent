@@ -58,9 +58,11 @@ export default function Explore() {
             </Text>
             <Text style={styles.subtitle}>{destination.name}</Text>
             <Body>{destination.summary}</Body>
-            <Text style={styles.label}>
-              {t('from')} {formatMoney(destination.price, locale)} {t('perPerson')}
-            </Text>
+            {destination.price && (
+              <Text style={styles.label}>
+                {t('from')} {formatMoney(destination.price, locale)} {t('perPerson')}
+              </Text>
+            )}
           </View>
         </Pressable>
       ))}

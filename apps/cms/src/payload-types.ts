@@ -202,10 +202,13 @@ export interface ServiceListing {
   image?: string | null;
   unitPrice: {
     currency: 'ETB' | 'USD' | 'EUR' | 'GBP';
-    amount: number;
+    amount?: number | null;
   };
   priceUnit: 'roomNight' | 'day' | 'person' | 'booking';
   capacity: number;
+  /**
+   * Tours can stay published without a price while this is switched off.
+   */
   available?: boolean | null;
   /**
    * Add city names, airport codes or alternative spellings. Use * for services available worldwide.
@@ -258,6 +261,8 @@ export interface Media {
   };
 }
 /**
+ * Tour overview and highlights. Linked Service listings control the name, description, cover photo and booking price.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "destinations".
  */
@@ -277,9 +282,9 @@ export interface Destination {
   durationDays: number;
   price: {
     /**
-     * Per-person estimate in minor units, e.g. 129000 = £1,290. Not live supplier inventory.
+     * Optional per-person display price. For a linked tour, manage its booking price in Service listings.
      */
-    amount: number;
+    amount?: number | null;
     currency: 'GBP' | 'EUR' | 'USD' | 'ETB';
   };
   tags?:

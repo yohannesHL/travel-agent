@@ -4,6 +4,7 @@ import {
   destinationSchema,
   type Locale,
   type Money,
+  type ServiceListing,
   type Trip,
 } from '@travel/contracts';
 import { z } from 'zod';
@@ -25,11 +26,16 @@ export const demoContent: ContentProvider = {
     return getDemoDestinations(locale);
   },
 };
-export function cmsContent(baseUrl: string): ContentProvider {
+export function cmsContent(
+  baseUrl: string,
+  tourCatalog?: { listings(service: 'tours'): Promise<ServiceListing[]> },
+  fetcher = fetch,
+): ContentProvider {
   return {
     async destinations(locale) {
       const results: Destination[] = [];
       try {
+        const tours = tourCatalog ? await tourCatalog.listings('tours') : [];
         for (let page = 1; page <= 20; page++) {
           const url = new URL('/api/destinations', baseUrl);
           url.search = new URLSearchParams({
@@ -40,7 +46,7 @@ export function cmsContent(baseUrl: string): ContentProvider {
             page: String(page),
             depth: '0',
           }).toString();
-          const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+          const response = await fetcher(url, { signal: AbortSignal.timeout(5000) });
           if (!response.ok) throw new Error(`CMS returned ${response.status}`);
           const data = z
             .object({ docs: z.array(z.unknown()), hasNextPage: z.boolean() })
@@ -48,14 +54,30 @@ export function cmsContent(baseUrl: string): ContentProvider {
           for (const doc of data.docs) {
             const raw = z
               .object({
+                price: z
+                  .object({ amount: z.number().nullish(), currency: z.string().nullish() })
+                  .nullish(),
                 tags: z.array(z.object({ label: z.string() })),
                 highlights: z.array(z.object({ label: z.string() })),
               })
               .passthrough()
               .parse(doc);
+            const tour = tours.find((item) => item.destinationSlug === raw.slug);
             results.push(
               destinationSchema.parse({
                 ...raw,
+                price: raw.price?.amount == null ? undefined : raw.price,
+                ...(tour
+                  ? {
+                      name: tour.title[locale],
+                      description: tour.description[locale],
+                      image: tour.image.url,
+                      imageAlt: tour.image.alt[locale],
+                      durationDays: tour.durationDays,
+                      price:
+                        tour.available && tour.priceUnit === 'person' ? tour.unitPrice : undefined,
+                    }
+                  : {}),
                 tags: raw.tags.map((tag) => tag.label),
                 highlights: raw.highlights.map((highlight) => highlight.label),
               }),
@@ -87,10 +109,14 @@ export interface BookingProvider {
 export function bookingProvider(mode: BookingProvider['mode']): BookingProvider {
   return {
     mode,
-    quote: (trip, destination) => ({
-      amount: destination.price.amount * trip.travellers,
-      currency: destination.price.currency,
-    }),
+    quote: (trip, destination) => {
+      if (!destination.price)
+        throw new AppError('offer_expired', 'This tour has no published price.', 409);
+      return {
+        amount: destination.price.amount * trip.travellers,
+        currency: destination.price.currency,
+      };
+    },
   };
 }
 

@@ -19,7 +19,7 @@ pnpm dev
 
 Browse destinations, create and edit itineraries, or search flights, hotels, tours, cars and visa services without an account. Selecting an offer opens checkout without a login redirect. Enter traveller details and review the booking first; sign in or create an account inline before confirming the purchase. The selected offer, entered details and guest plans carry into the account. Flights require passport details at checkout. Existing reservations and staff tools remain private. View or cancel reservations under My bookings. English and French are available in the header. Demo sessions, trips and bookings are held in memory and reset when the API restarts.
 
-The company name, official logo and service scope come from Janka Express’s website and the supplied company profile. Hotel names, package details, prices and availability are sample catalogue content. Travel insurance is an information/contact service; it does not issue policies. Catalogue images use external Unsplash URLs; replace them with your own licensed media before launch. See `docs/branding/janka-official-sources.txt` for content provenance.
+The company name, official logo and service scope come from Janka Express’s website and the supplied company profile. The CMS tour catalogue can import the three published Janka packages; hotel names and other service prices remain sample catalogue content. The official tour pages do not publish prices, so imported tours stay browsable with booking disabled until staff enters a price. Travel insurance is an information/contact service; it does not issue policies. Catalogue images use external Unsplash URLs; replace them with your own licensed media before launch. See `docs/branding/janka-official-sources.txt` for content provenance.
 
 ## Workspace
 
@@ -49,6 +49,14 @@ packages/
 | Integrations | Content and booking boundaries; payment/notification interfaces | Provider implementations; AI assistant orchestration if desired |
 
 **No live travel is booked and no money is charged.** Mockoon simulates supplier inventory and confirmation. `BOOKING_MODE=unconfigured` disables checkout; production rejects `mockoon`. The interface uses normal booking copy without demo banners. See [booking integration details](docs/service-integrations.md) for schema generation, provider recommendations and activation requirements.
+
+## Official Janka tour catalogue
+
+Run `NODE_ENV=production pnpm cms:import-tours` against the configured CMS database after migration and seeding. This imports **Bahir Dar (6 days)**, **Dubai (5 days)** and **Travel Ethiopia (5 days)** from the official site into Service listings and linked Destinations, with original photos uploaded to Media and English/French content. The importer backs up the existing destination/tour records to a timestamped JSON file in the OS temporary directory, then retains the six known sample destinations and their tour listings as drafts. Other services and custom records are preserved. Rerunning the importer skips existing official records; normal seeding also preserves them and does not resurrect sample tours.
+
+Manage package names, descriptions, photos, duration, capacity and prices in **Travel catalogue → Service listings**. Use **Destinations** for the overview, country, tags and itinerary highlights; linked listing edits appear on the public overview automatically. The published source only provides one itinerary day for Dubai and Travel Ethiopia, and two for Bahir Dar. No further days, inclusions or supplier prices were invented.
+
+To enable purchase, enter the actual amount and currency under **Price & availability**, confirm the charge unit and maximum travellers, then turn on **Accept new bookings** and publish. Empty prices are allowed only for tours with bookings switched off. The API excludes them from offers and revalidates published pricing before purchase. Existing database price columns are nullable, so this validation/display change does not need a database migration. Source snapshot: `apps/cms/src/janka-tours.ts`.
 
 ## Mobile
 

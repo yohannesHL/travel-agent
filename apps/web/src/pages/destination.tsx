@@ -64,9 +64,11 @@ export function DestinationPage() {
         </div>
         <aside className="panel">
           <p className="eyebrow">{t('planTrip')}</p>
-          <p className="price">
-            {formatMoney(item.price, locale)} <span>{t('perPerson')}</span>
-          </p>
+          {item.price && (
+            <p className="price">
+              {formatMoney(item.price, locale)} <span>{t('perPerson')}</span>
+            </p>
+          )}
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -108,12 +110,14 @@ export function DestinationPage() {
             </button>
             <ErrorMessage error={create.error} />
           </form>
-          <Link
-            className="button secondary wide"
-            to={`/services/tours?destination=${encodeURIComponent(item.name)}`}
-          >
-            {t('searchAvailability')}
-          </Link>
+          {item.price && (
+            <Link
+              className="button secondary wide"
+              to={`/services/tours?destination=${encodeURIComponent(item.name)}&durationDays=${item.durationDays}`}
+            >
+              {t('searchAvailability')}
+            </Link>
+          )}
         </aside>
       </div>
     </div>

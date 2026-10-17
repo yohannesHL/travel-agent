@@ -12,7 +12,8 @@
     "generate:importmap": "payload generate:importmap",
     "migrate:create": "payload migrate:create",
     "migrate": "payload migrate",
-    "seed": "tsx src/seed.ts"
+    "seed": "tsx src/seed.ts",
+    "import:tours": "tsx src/import-janka-tours.ts"
   },
   "dependencies": {
     "@travel/catalog": "workspace:*",

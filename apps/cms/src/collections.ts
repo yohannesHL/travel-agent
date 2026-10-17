@@ -52,7 +52,12 @@ export const Media: CollectionConfig = {
 };
 export const Destinations: CollectionConfig = {
   slug: 'destinations',
-  admin: { useAsTitle: 'name', defaultColumns: ['name', 'country', '_status'] },
+  admin: {
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'country', '_status'],
+    description:
+      'Tour overview and highlights. Linked Service listings control the name, description, cover photo and booking price.',
+  },
   access: editorial,
   versions: { drafts: true },
   fields: [
@@ -104,14 +109,14 @@ export const Destinations: CollectionConfig = {
         {
           name: 'amount',
           type: 'number',
-          required: true,
           min: 0,
           admin: {
+            components: { Field: './components/PriceField#PriceField' },
             description:
-              'Per-person estimate in minor units, e.g. 129000 = £1,290. Not live supplier inventory.',
+              'Optional per-person display price. For a linked tour, manage its booking price in Service listings.',
           },
           validate: (value: unknown) =>
-            Number.isSafeInteger(value) ? true : 'Use whole minor currency units.',
+            value == null || Number.isSafeInteger(value) ? true : 'Use whole minor currency units.',
         },
         {
           name: 'currency',

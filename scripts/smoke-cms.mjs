@@ -19,12 +19,11 @@ const login = await fetch(`${base}/api/staff/login`, {
 assert.equal(login.status, 200);
 const { token, user } = await login.json();
 assert.equal(user.role, 'admin');
-const french = await fetch(`${base}/api/destinations?locale=fr&where[slug][equals]=kyoto`).then(
-  (r) => r.json(),
-);
-assert.equal(french.docs[0].country, 'Japon');
 const source = await fetch(`${base}/api/destinations?locale=en&limit=1`).then((r) => r.json());
+assert.ok(source.docs.length, 'The CMS must contain a published tour.');
 const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...fields } = source.docs[0];
+const french = await fetch(`${base}/api/destinations/${_id}?locale=fr`).then((r) => r.json());
+assert.ok(french.name && french.country, 'French catalogue fields must be readable.');
 fields.price = { amount: 230050, currency: 'ETB' };
 fields.tags = fields.tags.map(({ label }) => ({ label }));
 fields.highlights = fields.highlights.map(({ label }) => ({ label }));
@@ -159,6 +158,30 @@ try {
   assert.equal(publicListing.unitPrice.amount, 1234500);
   assert.equal(publicListing.photo.id, photoId);
   assert.equal(publicListing.photo.alt.en, 'Catalogue upload test');
+  if (listing.service === 'tours') {
+    const clearPrice = await fetch(`${base}/api/service-listings/${listingId}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ available: false, unitPrice: { amount: null, currency: 'ETB' } }),
+    });
+    assert.equal(
+      clearPrice.status,
+      200,
+      'An unavailable tour may remain published without a price.',
+    );
+    const enableWithoutPrice = await fetch(`${base}/api/service-listings/${listingId}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ available: true }),
+    });
+    assert.equal(enableWithoutPrice.status, 400, 'A tour cannot accept bookings without a price.');
+    const priceAndEnable = await fetch(`${base}/api/service-listings/${listingId}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ available: true, unitPrice: { amount: 1234500, currency: 'ETB' } }),
+    });
+    assert.equal(priceAndEnable.status, 200);
+  }
   const noPhoto = await fetch(`${base}/api/service-listings/${listingId}`, {
     method: 'PATCH',
     headers,

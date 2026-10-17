@@ -43,6 +43,19 @@ export const ServiceListings: CollectionConfig = {
             .replace(/^-|-$/g, '')
             .slice(0, 160);
         const current = { ...originalDoc, ...data };
+        const price = { ...originalDoc?.unitPrice, ...data.unitPrice };
+        if (
+          current._status === 'published' &&
+          (current.available || current.service !== 'tours') &&
+          (typeof price.amount !== 'number' ||
+            !Number.isSafeInteger(price.amount) ||
+            price.amount < 0)
+        )
+          throw new ValidationError({
+            errors: [
+              { path: 'unitPrice.amount', message: 'Enter a price before accepting bookings.' },
+            ],
+          });
         if (current._status === 'published' && !current.slug)
           throw new ValidationError({
             errors: [
@@ -282,8 +295,7 @@ export const ServiceListings: CollectionConfig = {
                       name: 'amount',
                       type: 'number',
                       min: 0,
-                      required: true,
-                      validate: integer,
+                      validate: (value: unknown) => (value == null ? true : integer(value)),
                       admin: {
                         width: '70%',
                         components: { Field: './components/PriceField#PriceField' },
@@ -336,6 +348,9 @@ export const ServiceListings: CollectionConfig = {
               label: 'Accept new bookings',
               type: 'checkbox',
               defaultValue: true,
+              admin: {
+                description: 'Tours can stay published without a price while this is switched off.',
+              },
             },
           ],
         },

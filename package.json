@@ -31,7 +31,8 @@
     "staff:grant": "pnpm --filter @travel/api staff:grant",
     "mocks:generate": "tsx mocks/generate.ts",
     "dev:mocks": "mockoon-cli start --data mocks/travel.mockoon.json --disable-log-to-file",
-    "dev:staff": "pnpm --filter @travel/staff dev"
+    "dev:staff": "pnpm --filter @travel/staff dev",
+    "cms:import-tours": "pnpm --filter @travel/cms import:tours"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

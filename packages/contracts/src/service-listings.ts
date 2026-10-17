@@ -19,7 +19,7 @@ export const serviceListingSchema = z
     description: localizedTextSchema,
     location: localizedTextSchema,
     image: offerImageSchema,
-    unitPrice: moneySchema,
+    unitPrice: moneySchema.optional(),
     priceUnit: z.enum(['roomNight', 'day', 'person', 'booking']),
     searchTerms: z.array(z.string().min(1)).default([]),
     available: z.boolean().default(true),
@@ -34,6 +34,12 @@ export const serviceListingSchema = z
     sortOrder: z.number().int().default(0),
   })
   .superRefine((listing, context) => {
+    if (!listing.unitPrice && (listing.available || listing.service !== 'tours'))
+      context.addIssue({
+        code: 'custom',
+        path: ['unitPrice'],
+        message: 'Enter a price before accepting bookings.',
+      });
     if (!servicePriceUnits[listing.service].includes(listing.priceUnit))
       context.addIssue({
         code: 'custom',

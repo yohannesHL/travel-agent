@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { getDemoDestinations, sampleServiceListings } from '@travel/catalog';
 import { registrationSchema } from '@travel/contracts';
 import { getPayload } from 'payload';
+import { jankaTours } from './janka-tours';
 import config from './payload.config';
 
 const admin = registrationSchema.parse({
@@ -22,7 +23,14 @@ try {
       data: { ...admin, role: 'admin' },
       overrideAccess: true,
     });
-  for (const destination of getDemoDestinations('en')) {
+  const officialTours = await payload.find({
+    collection: 'service-listings',
+    where: { slug: { in: jankaTours.map((tour) => `janka-${tour.slug}`) } },
+    limit: 1,
+    overrideAccess: true,
+  });
+  const hasOfficialTours = officialTours.totalDocs > 0;
+  for (const destination of hasOfficialTours ? [] : getDemoDestinations('en')) {
     const existing = await payload.find({
       collection: 'destinations',
       where: { slug: { equals: destination.slug } },
@@ -31,6 +39,7 @@ try {
     if (existing.totalDocs > 0) continue; // Rerunning the seed must not overwrite editorial changes.
     const data = {
       ...destination,
+      price: destination.price ?? { currency: 'ETB' as const },
       tags: destination.tags.map((label) => ({ label })),
       highlights: destination.highlights.map((label) => ({ label })),
       _status: 'published' as const,
@@ -60,6 +69,7 @@ try {
       });
   }
   for (const listing of sampleServiceListings()) {
+    if (hasOfficialTours && listing.service === 'tours') continue;
     const existing = await payload.find({
       collection: 'service-listings',
       where: { slug: { equals: listing.id } },
@@ -98,6 +108,7 @@ try {
     }
     const data = {
       ...listing,
+      unitPrice: listing.unitPrice ?? { currency: 'ETB' as const },
       id: undefined,
       slug: listing.id,
       title: listing.title.en,

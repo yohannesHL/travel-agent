@@ -50,7 +50,7 @@ const app = createApp({
   flightShopping: config.DUFFEL_ACCESS_TOKEN
     ? createDuffelShoppingProvider(config.DUFFEL_ACCESS_TOKEN)
     : undefined,
-  content: config.CONTENT_MODE === 'cms' ? cmsContent(config.CMS_URL) : demoContent,
+  content: config.CONTENT_MODE === 'cms' ? cmsContent(config.CMS_URL, serviceCatalog) : demoContent,
   provider: bookingProvider('unconfigured'),
   origins: config.origins,
   production: config.NODE_ENV === 'production',

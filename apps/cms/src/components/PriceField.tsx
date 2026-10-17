@@ -6,14 +6,18 @@ import { useEffect, useState } from 'react';
 import { minorUnitsToPrice, priceToMinorUnits } from '../price-input';
 
 export const PriceField: NumberFieldClientComponent = ({ path, field, readOnly }) => {
+  const currencyPath = `${path.slice(0, path.lastIndexOf('.'))}.currency`;
+  const currency = useFormFields(([fields]) => fields[currencyPath]?.value) ?? 'ETB';
+  const available = useFormFields(([fields]) => fields.available?.value);
+  const required = field.required || (path === 'unitPrice.amount' && available === true);
   const { value, setValue, showError, errorMessage, disabled } = useField<number | null>({
     path,
     validate: (amount: unknown) =>
-      typeof amount === 'number' && Number.isSafeInteger(amount) && amount >= 0
+      (!required && amount == null) ||
+      (typeof amount === 'number' && Number.isSafeInteger(amount) && amount >= 0)
         ? true
         : 'Enter a price with up to two decimal places.',
   });
-  const currency = useFormFields(([fields]) => fields['unitPrice.currency']?.value) ?? 'ETB';
   const [text, setText] = useState(() => minorUnitsToPrice(value));
   const [focused, setFocused] = useState(false);
   useEffect(() => {
@@ -24,7 +28,7 @@ export const PriceField: NumberFieldClientComponent = ({ path, field, readOnly }
   return (
     <div className={`field-type text catalogue-price${showError || invalid ? ' error' : ''}`}>
       <label className="field-label" htmlFor={id}>
-        Price ({String(currency)}){field.required && <span className="required"> *</span>}
+        Price ({String(currency)}){required && <span className="required"> *</span>}
       </label>
       <input
         id={id}
