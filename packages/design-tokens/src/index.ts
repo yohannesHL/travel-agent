@@ -2,6 +2,10 @@ export const brand = {
   name: 'Abay Air & Travel',
   shortName: 'Abay',
   descriptor: 'Air & Travel',
+  companyName: 'Janka Express Travel Agency',
+  phone: '+251 910 528 182',
+  phoneHref: 'tel:+251910528182',
+  whatsappHref: 'https://wa.me/251910528182',
 } as const;
 export const colors = {
   background: '#f6f4ef',

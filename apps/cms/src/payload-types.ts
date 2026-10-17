@@ -154,39 +154,61 @@ export interface Staff {
   collection: 'staff';
 }
 /**
+ * Hotels, tours, car hire and visa services. Choose a service, add its details and publish.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "service-listings".
  */
 export interface ServiceListing {
   id: number;
-  slug: string;
   service: 'hotels' | 'tours' | 'cars' | 'visa';
   title: string;
+  /**
+   * Describe the experience, inclusions and any exclusions customers should know.
+   */
   description: string;
   location: string;
   /**
-   * Public HTTPS image URL, including uploaded Media.
+   * Include the room type, meals, amenities and check-in arrangements in the description.
    */
-  image: string;
-  imageAlt: string;
+  hotelClass?: ('any' | 'standard' | 'premium' | 'luxury') | null;
+  /**
+   * Include the route, daily highlights, transport and included meals in the description.
+   */
+  durationDays?: number | null;
+  /**
+   * Enter an existing Destination slug, such as bali, to link its itinerary.
+   */
+  destinationSlug?: string | null;
+  /**
+   * Include the vehicle class, luggage space, fuel policy and mileage in the description.
+   */
+  driver?: ('either' | 'withDriver' | 'selfDrive') | null;
+  /**
+   * Describe the support offered and whether embassy or third-party fees are included.
+   */
+  assistance?: ('visaApplication' | 'documentReview' | 'documentAssistance') | null;
+  /**
+   * Upload a photo from your computer or choose one from the media library.
+   */
+  photo?: (number | null) | Media;
+  /**
+   * Uses the uploaded photo’s description when left blank.
+   */
+  imageAlt?: string | null;
+  /**
+   * Optional HTTPS image link. An uploaded cover photo takes priority.
+   */
+  image?: string | null;
   unitPrice: {
-    /**
-     * Minor currency units: 950000 = ETB 9,500.
-     */
-    amount: number;
     currency: 'ETB' | 'USD' | 'EUR' | 'GBP';
+    amount: number;
   };
   priceUnit: 'roomNight' | 'day' | 'person' | 'booking';
-  /**
-   * Turn off to remove this listing from browsing and new bookings.
-   */
+  capacity: number;
   available?: boolean | null;
   /**
-   * Maximum guests per room for hotels, passengers per vehicle for cars, or travellers per booking.
-   */
-  capacity: number;
-  /**
-   * City names and aliases to match. Use * for a service available for any destination.
+   * Add city names, airport codes or alternative spellings. Use * for services available worldwide.
    */
   searchTerms?:
     | {
@@ -194,18 +216,46 @@ export interface ServiceListing {
         id?: string | null;
       }[]
     | null;
-  hotelClass?: ('any' | 'standard' | 'premium' | 'luxury') | null;
-  driver?: ('either' | 'withDriver' | 'selfDrive') | null;
-  assistance?: ('visaApplication' | 'documentReview' | 'documentAssistance') | null;
-  durationDays?: number | null;
   /**
-   * Optional slug of the editorial Destination page.
+   * Created from the listing name if left blank. Must be unique.
    */
-  destinationSlug?: string | null;
+  slug?: string | null;
+  /**
+   * Lower numbers appear first.
+   */
   sortOrder: number;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -305,35 +355,6 @@ export interface Article {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -455,33 +476,34 @@ export interface StaffSelect<T extends boolean = true> {
  * via the `definition` "service-listings_select".
  */
 export interface ServiceListingsSelect<T extends boolean = true> {
-  slug?: T;
   service?: T;
   title?: T;
   description?: T;
   location?: T;
-  image?: T;
+  hotelClass?: T;
+  durationDays?: T;
+  destinationSlug?: T;
+  driver?: T;
+  assistance?: T;
+  photo?: T;
   imageAlt?: T;
+  image?: T;
   unitPrice?:
     | T
     | {
-        amount?: T;
         currency?: T;
+        amount?: T;
       };
   priceUnit?: T;
-  available?: T;
   capacity?: T;
+  available?: T;
   searchTerms?:
     | T
     | {
         label?: T;
         id?: T;
       };
-  hotelClass?: T;
-  driver?: T;
-  assistance?: T;
-  durationDays?: T;
-  destinationSlug?: T;
+  slug?: T;
   sortOrder?: T;
   updatedAt?: T;
   createdAt?: T;

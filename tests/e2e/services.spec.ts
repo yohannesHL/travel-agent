@@ -184,7 +184,7 @@ test('service discovery is visible, bilingual and fills the hotel search', async
   for (const name of ['Flights', 'Hotels', 'Tours', 'Car hire', 'Visa & documents'])
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   await expect(page.getByText('More travel', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: /City stays/ }).click();
+  await page.getByRole('button', { name: /Bole Business Hotel/ }).click();
   await expect(page.getByLabel('Destination', { exact: true })).toHaveValue('Addis Ababa');
   await expect(page.getByLabel('Hotel preference', { exact: true })).toHaveValue('premium');
   await page.screenshot({

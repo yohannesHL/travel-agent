@@ -65,7 +65,37 @@ try {
       where: { slug: { equals: listing.id } },
       limit: 1,
     });
-    if (existing.totalDocs > 0) continue;
+    if (existing.totalDocs > 0 && process.env.CMS_REFRESH_SAMPLE_CONTENT !== '1') continue;
+    let photo: number | undefined;
+    if (process.env.CMS_IMPORT_SAMPLE_IMAGES === '1') {
+      const filename = `${listing.id}.jpg`;
+      const media = await payload.find({
+        collection: 'media',
+        where: { filename: { equals: filename } },
+        limit: 1,
+      });
+      if (media.docs[0]) photo = media.docs[0].id;
+      else {
+        const response = await fetch(listing.image.url, { signal: AbortSignal.timeout(20000) });
+        if (!response.ok) throw new Error(`Could not load photo for ${listing.id}`);
+        const bytes = Buffer.from(await response.arrayBuffer());
+        const uploaded = await payload.create({
+          collection: 'media',
+          data: { alt: listing.image.alt.en },
+          locale: 'en',
+          overrideAccess: true,
+          file: { data: bytes, mimetype: 'image/jpeg', name: filename, size: bytes.length },
+        });
+        await payload.update({
+          collection: 'media',
+          id: uploaded.id,
+          locale: 'fr',
+          overrideAccess: true,
+          data: { alt: listing.image.alt.fr },
+        });
+        photo = uploaded.id;
+      }
+    }
     const data = {
       ...listing,
       id: undefined,
@@ -75,15 +105,24 @@ try {
       location: listing.location.en,
       image: listing.image.url,
       imageAlt: listing.image.alt.en,
+      ...(photo ? { photo } : {}),
       searchTerms: listing.searchTerms.map((label) => ({ label })),
       _status: 'published' as const,
     };
-    const created = await payload.create({
-      collection: 'service-listings',
-      data,
-      locale: 'en',
-      overrideAccess: true,
-    });
+    const created = existing.docs[0]
+      ? await payload.update({
+          collection: 'service-listings',
+          id: existing.docs[0].id,
+          data,
+          locale: 'en',
+          overrideAccess: true,
+        })
+      : await payload.create({
+          collection: 'service-listings',
+          data,
+          locale: 'en',
+          overrideAccess: true,
+        });
     await payload.update({
       collection: 'service-listings',
       id: created.id,
@@ -99,7 +138,9 @@ try {
     });
   }
   console.log(
-    'Translated destinations and service listings are ready. Existing editorial content was preserved.',
+    process.env.CMS_REFRESH_SAMPLE_CONTENT === '1'
+      ? 'Sample service listings refreshed. Other listings and destinations were preserved.'
+      : 'Translated destinations and service listings are ready. Existing editorial content was preserved.',
   );
 } finally {
   await payload.destroy();

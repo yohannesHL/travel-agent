@@ -200,6 +200,31 @@ describe('managed service catalogue', () => {
 });
 
 describe('Payload service catalogue boundary', () => {
+  it('uses uploaded CMS photos and their translated alt text, retaining legacy image fallback', async () => {
+    const item = sampleServiceListings().find((listing) => listing.service === 'hotels');
+    if (!item) throw new Error('Missing fixture');
+    const document = {
+      ...item,
+      slug: item.id,
+      _status: 'published',
+      image: item.image.url,
+      imageAlt: null,
+      searchTerms: [],
+      photo: {
+        url: '/api/media/file/hotel.jpg',
+        alt: { en: 'Uploaded hotel photo', fr: 'Photo de l’hôtel' },
+      },
+    };
+    const catalog = cmsServiceCatalog('http://127.0.0.1:3017', async () =>
+      Response.json({ docs: [document], hasNextPage: false }),
+    );
+    expect((await catalog.listings('hotels'))[0]?.image).toEqual({
+      url: 'http://127.0.0.1:3017/api/media/file/hotel.jpg',
+      alt: { en: 'Uploaded hotel photo', fr: 'Photo de l’hôtel' },
+    });
+    document.photo.url = 'http://untrusted.example/image.jpg';
+    await expect(catalog.listings('hotels')).rejects.toMatchObject({ code: 'content_unavailable' });
+  });
   it('requests only published available listings and maps localized content with French fallback', async () => {
     const item = sampleServiceListings().find((listing) => listing.service === 'hotels');
     if (!item) throw new Error('Missing fixture');

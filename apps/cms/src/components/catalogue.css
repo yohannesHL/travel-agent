@@ -1,0 +1,29 @@
+.catalogue-price {
+  flex: 1;
+  min-width: 180px;
+}
+.catalogue-price input {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+}
+.catalogue-price input:focus {
+  outline: 2px solid var(--theme-elevation-600);
+  outline-offset: 2px;
+}
+.catalogue-error {
+  color: var(--theme-error-500);
+  margin-top: 8px;
+}
+.catalogue-price .field-description {
+  margin-top: 8px;
+}
+.catalogue-price .field-label {
+  display: block;
+  margin-bottom: 8px;
+}

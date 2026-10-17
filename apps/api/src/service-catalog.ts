@@ -27,8 +27,14 @@ const documentSchema = z
     title: localized,
     description: localized,
     location: localized,
-    image: z.string(),
-    imageAlt: localized,
+    image: z.string().nullish(),
+    imageAlt: z.object({ en: z.string().nullish(), fr: z.string().nullish() }).nullish(),
+    photo: z
+      .object({
+        url: z.string().nullish(),
+        alt: z.object({ en: z.string().nullish(), fr: z.string().nullish() }).nullish(),
+      })
+      .nullish(),
     searchTerms: z.array(z.object({ label: z.string() })).nullish(),
     destinationSlug: z.string().nullish(),
   })
@@ -43,7 +49,7 @@ export function cmsServiceCatalog(baseUrl: string, fetcher = fetch): ServiceCata
           const url = new URL('/api/service-listings', baseUrl);
           url.search = new URLSearchParams({
             locale: 'all',
-            depth: '0',
+            depth: '1',
             limit: '100',
             page: String(page),
             sort: 'sortOrder',
@@ -58,10 +64,17 @@ export function cmsServiceCatalog(baseUrl: string, fetcher = fetch): ServiceCata
             .parse(await response.json());
           for (const raw of result.docs) {
             const doc = documentSchema.parse(raw);
+            const photoUrl = doc.photo?.url ? new URL(doc.photo.url, baseUrl) : undefined;
+            if (photoUrl && photoUrl.origin !== new URL(baseUrl).origin)
+              throw new Error('Unexpected CMS media origin');
+            const altEn = doc.imageAlt?.en || doc.photo?.alt?.en || doc.title.en;
             const item = serviceListingSchema.parse({
               ...doc,
               id: doc.slug,
-              image: { url: doc.image, alt: doc.imageAlt },
+              image: {
+                url: photoUrl?.href || doc.image,
+                alt: { en: altEn, fr: doc.imageAlt?.fr || doc.photo?.alt?.fr || altEn },
+              },
               searchTerms: doc.searchTerms?.map((term) => term.label) ?? [],
               destinationSlug: doc.destinationSlug || undefined,
               hotelClass: doc.hotelClass ?? 'any',

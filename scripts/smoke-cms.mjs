@@ -82,11 +82,40 @@ const {
   ...listing
 } = catalogue.docs[0];
 listing.searchTerms = listing.searchTerms.map(({ label }) => ({ label }));
-listing.slug = `private-listing-${randomUUID()}`;
-listing.title = 'Private catalogue draft';
+delete listing.slug;
+listing.title = `Private catalogue draft ${randomUUID()}`;
 listing._status = 'draft';
 let listingId;
+let photoId;
 try {
+  const upload = new FormData();
+  upload.set('_payload', JSON.stringify({ alt: 'Catalogue upload test' }));
+  upload.set(
+    'file',
+    new Blob(
+      [
+        Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQYlWNYkedMEDGMKgIA9t6BYS6BbMoAAAAASUVORK5CYII=',
+          'base64',
+        ),
+      ],
+      { type: 'image/png' },
+    ),
+    `catalog-test-${randomUUID()}.png`,
+  );
+  assert.equal((await fetch(`${base}/api/media`, { method: 'POST', body: upload })).status, 403);
+  const uploaded = await fetch(`${base}/api/media`, {
+    method: 'POST',
+    headers: { Authorization: `JWT ${token}` },
+    body: upload,
+  });
+  assert.equal(uploaded.status, 201, uploaded.status === 201 ? undefined : await uploaded.text());
+  const photo = (await uploaded.json()).doc;
+  photoId = photo.id;
+  assert.equal((await fetch(new URL(photo.url, base))).status, 200);
+  listing.photo = photoId;
+  listing.image = null;
+  listing.imageAlt = null;
   assert.equal(
     (
       await fetch(`${base}/api/service-listings`, {
@@ -103,7 +132,10 @@ try {
     body: JSON.stringify(listing),
   });
   assert.equal(draft.status, 201, draft.status === 201 ? undefined : await draft.text());
-  listingId = (await draft.json()).doc.id;
+  const savedListing = (await draft.json()).doc;
+  listingId = savedListing.id;
+  assert.equal(savedListing.slug, listing.title.toLowerCase().replaceAll(' ', '-'));
+  listing.slug = savedListing.slug;
   assert.equal((await fetch(`${base}/api/service-listings/${listingId}?draft=true`)).status, 404);
   const published = await fetch(`${base}/api/service-listings/${listingId}?locale=en`, {
     method: 'PATCH',
@@ -120,11 +152,19 @@ try {
     200,
     published.status === 200 ? undefined : await published.text(),
   );
-  const publicListing = await fetch(`${base}/api/service-listings/${listingId}?locale=all`).then(
-    (r) => r.json(),
-  );
+  const publicListing = await fetch(
+    `${base}/api/service-listings/${listingId}?locale=all&depth=1`,
+  ).then((r) => r.json());
   assert.equal(publicListing.title.en, 'Published catalogue listing');
   assert.equal(publicListing.unitPrice.amount, 1234500);
+  assert.equal(publicListing.photo.id, photoId);
+  assert.equal(publicListing.photo.alt.en, 'Catalogue upload test');
+  const noPhoto = await fetch(`${base}/api/service-listings/${listingId}`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ photo: null, image: null, _status: 'published' }),
+  });
+  assert.equal(noPhoto.status, 400, 'A published listing must keep a photo.');
   assert.equal(
     (
       await fetch(`${base}/api/service-listings/${listingId}?locale=fr`, {
@@ -161,9 +201,10 @@ try {
   ).then((r) => r.json());
   assert.equal(available.totalDocs, 0);
   console.log(
-    'CMS service listings passed: four categories, editor publishing, localized prices/content, draft isolation, availability and anonymous write denial.',
+    'CMS service listings passed: four categories, uploads, generated references, publishing, localized prices/content, draft isolation, availability and anonymous write denial.',
   );
 } finally {
   if (listingId)
     await fetch(`${base}/api/service-listings/${listingId}`, { method: 'DELETE', headers });
+  if (photoId) await fetch(`${base}/api/media/${photoId}`, { method: 'DELETE', headers });
 }

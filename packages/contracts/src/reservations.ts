@@ -44,7 +44,12 @@ export const reservationSearchSchema = reservationSelectionSchema.superRefine((i
 export type ReservationSearch = z.infer<typeof reservationSearchSchema>;
 export const localizedTextSchema = z.object({ en: z.string().min(1), fr: z.string().min(1) });
 export const offerImageSchema = z.object({
-  url: z.url().refine((url) => url.startsWith('https://'), 'Use an HTTPS image URL.'),
+  url: z
+    .url()
+    .refine(
+      (url) => ['http:', 'https:'].includes(new URL(url).protocol),
+      'Use an HTTP(S) image URL.',
+    ),
   alt: localizedTextSchema,
 });
 export const inventoryItemSchema = z.object({

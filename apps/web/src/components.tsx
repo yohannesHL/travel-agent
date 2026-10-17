@@ -86,12 +86,23 @@ export function Layout() {
             <Brand />
           </Link>
           <p>{t('aboutAgency')}</p>
+          <p>{brand.companyName}</p>
+          <a className="footer-phone" href={brand.phoneHref}>
+            {brand.phone}
+          </a>
+          <div className="footer-socials">
+            <a href={brand.whatsappHref} target="_blank" rel="noreferrer">
+              WhatsApp
+            </a>
+            <span>Telegram</span>
+            <span>Facebook</span>
+          </div>
         </div>
         <div className="footer-end">
           <Link to="/services/flights">{t('flightsNav')}</Link>
           <Link to="/bookings">{t('myBookings')}</Link>
           <span>
-            © {new Date().getFullYear()} {brand.name}
+            © {new Date().getFullYear()} {brand.companyName}
           </span>
         </div>
       </footer>

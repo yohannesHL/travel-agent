@@ -41,11 +41,12 @@ export const Staff: CollectionConfig = {
 };
 export const Media: CollectionConfig = {
   slug: 'media',
+  admin: { group: 'Travel catalogue', useAsTitle: 'alt' },
   access: { read: () => true, create: isStaff, update: isStaff, delete: isAdmin },
   upload: {
     staticDir: 'media',
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
-    imageSizes: [{ name: 'card', width: 800, height: 900, position: 'centre' }],
+    imageSizes: [{ name: 'card', width: 1200, height: 800, position: 'centre' }],
   },
   fields: [{ name: 'alt', type: 'text', localized: true, required: true }],
 };

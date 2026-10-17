@@ -727,3 +727,23 @@
 .checkout-inline-auth > .text-link {
   margin-top: 24px;
 }
+.footer-phone {
+  display: inline-block;
+  padding: 8px 0;
+  color: inherit;
+}
+.footer-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+}
+.footer-socials a {
+  padding: 8px 0;
+  color: inherit;
+  text-underline-offset: 4px;
+}
+.footer-socials span {
+  color: var(--muted);
+  font-size: 13px;
+}

@@ -79,11 +79,23 @@ For schema changes, edit `apps/api/src/db/schema.ts`, run `pnpm db:generate`, in
 4. Run `pnpm dev:cms`, then sign in at <http://localhost:3001/admin>.
 5. Set `CONTENT_MODE=cms` and `CMS_URL` in `apps/api/.env` and restart the API. Keep `HOTELS_SOURCE`, `TOURS_SOURCE`, `CARS_SOURCE` and `VISA_SOURCE` set to `catalog` (the default).
 
-Manage listings at `/admin/collections/service-listings`. Editors control photos, localized copy, destination/search aliases, prices, pricing units, guest capacity and service-specific filters. Publish a listing to show it in the customer apps; switch off Available to stop new selections. Changes are checked again before booking. The staff application includes a **Manage listings** link; set its `VITE_CMS_URL` if the CMS uses a custom address. CMS accounts have their own sign-in.
+Manage listings at `/admin/collections/service-listings`:
+
+1. Choose **Hotel**, **Tour package**, **Car hire** or **Visa & documents**, then enter the listing name.
+2. In **Details**, enter the location, inclusions/exclusions and the fields shown for that service.
+3. In **Photos**, upload a cover photo or select one from the media library. The photo description supports English and French. Existing HTTPS image links still work; uploads take priority.
+4. In **Price & availability**, choose a currency and enter an ordinary amount such as `9500.50`. The system handles minor units internally. Select the charge unit and guest/passenger capacity. Switch off **Accept new bookings** to withdraw a listing.
+5. In **Search & display**, add location aliases and display order. The listing reference is generated from its name when left blank. Switch locale to add French copy, save a draft or publish.
+
+Published changes appear in customer searches and are checked again before booking. The staff application includes a **Manage listings** link; set its `VITE_CMS_URL` if the CMS uses a custom address. CMS accounts have their own sign-in.
 
 The existing hotel supplier integration is retained. Each service can later switch to `supplier` independently without changing checkout. Flights continue using the supplier adapter. Local confirmations still use Mockoon; the CMS manages catalogue content, not reservations or payment. With `CONTENT_MODE=demo`, the same catalogue uses explicit in-process seed data instead of Payload.
 
-Published destination edits now feed the React and Expo catalogues through Hono. Drafts and staff records are private. Administrators manage staff accounts and deletions; editors can create, edit and publish content. Media files are public and stored in `apps/cms/media`; uploaded URLs must be reachable by the phone/browser. Paste a media URL into a destination's image field. The page/article schemas are ready for future public routes, but those routes are not implemented yet.
+The sample service catalogue contains **4 hotels, 6 tours, 4 car-hire options and 5 visa/document services**. Descriptions reflect the service categories in the supplied Janka Express company profile; property names, prices and availability are illustrative, not contracted supplier inventory. Abay Air & Travel remains the marketing name. The footer identifies Janka Express Travel Agency and links its confirmed phone and WhatsApp number; Telegram and Facebook remain unlinked until their accounts exist.
+
+Normal seeding never overwrites existing content. To refresh only the known sample listing references after backing up editorial changes, use `CMS_REFRESH_SAMPLE_CONTENT=1 pnpm cms:seed`. Add `CMS_IMPORT_SAMPLE_IMAGES=1` to import the sample photos into the local media library; this requires network access and reuses images already imported. Other listings and existing destinations are preserved.
+
+Published destination edits now feed the React and Expo catalogues through Hono. Drafts and staff records are private. Administrators manage staff accounts and deletions; editors can create, edit and publish content. Media files are public and stored in `apps/cms/media`; uploaded URLs must be reachable by the phone/browser. Service listings select uploads directly; the older Destination collection still accepts HTTPS image URLs. The page/article schemas are ready for future public routes, but those routes are not implemented yet.
 
 Development CMS schema changes are pushed automatically. Initial production migrations are committed under `apps/cms/src/migrations`. For later schema changes use `pnpm --filter @travel/cms migrate:create <name>` and review the migration before applying it. Keep application and CMS migration histories separate.
 
@@ -114,7 +126,7 @@ TEST_DATABASE_URL=postgresql://user:password@localhost:5432/travel_test pnpm tes
 
 Browser tests start isolated web/API/staff servers on ports 5196/4027/5197. Override them with `E2E_WEB_PORT`, `E2E_API_PORT`, and `E2E_STAFF_PORT` when needed.
 
-The default test run skips the PostgreSQL test when `TEST_DATABASE_URL` is absent. CI runs it against its PostgreSQL service. `scripts/smoke-cms.mjs` checks localized published content, administrator login, draft isolation and anonymous access controls against a seeded test CMS; it requires `CMS_URL`, `CMS_ADMIN_EMAIL` and `CMS_ADMIN_PASSWORD` environment variables.
+The default test run skips the PostgreSQL test when `TEST_DATABASE_URL` is absent. CI runs it against its PostgreSQL service. `scripts/smoke-cms.mjs` checks localized published content, administrator login, draft isolation, image uploads, publishing and anonymous access controls against a seeded test CMS; it requires `CMS_URL`, `CMS_ADMIN_EMAIL` and `CMS_ADMIN_PASSWORD` environment variables.
 
 Recon is configured in `.recon.toml`. Use `recon symbols -f <file>`, `recon definition`, and `recon references` for semantic navigation. The local TypeScript language server is a dev dependency; use `pnpm exec recon ...` if it is not otherwise on your PATH.
 

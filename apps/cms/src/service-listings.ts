@@ -1,8 +1,16 @@
 import { type ManagedService, servicePriceUnits } from '@travel/contracts';
-import type { CollectionConfig } from 'payload';
+import { type CollectionConfig, ValidationError } from 'payload';
 import { isAdmin, isStaff, publishedOrStaff } from './collections';
 
-const integer = (value: unknown) => (Number.isSafeInteger(value) ? true : 'Use a whole number.');
+const integer = (value: unknown) =>
+  Number.isSafeInteger(value) && Number(value) >= 0 ? true : 'Use a positive whole number.';
+const wholeBetween = (min: number, max: number) => (value: unknown) =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
+    ? true
+    : `Enter a whole number between ${min} and ${max}.`;
+const serviceIs = (service: ManagedService) => (data: Record<string, unknown>) =>
+  data.service === service;
+
 export const ServiceListings: CollectionConfig = {
   slug: 'service-listings',
   labels: { singular: 'Service listing', plural: 'Service listings' },
@@ -10,6 +18,8 @@ export const ServiceListings: CollectionConfig = {
     useAsTitle: 'title',
     group: 'Travel catalogue',
     defaultColumns: ['title', 'service', 'available', '_status'],
+    description:
+      'Hotels, tours, car hire and visa services. Choose a service, add its details and publish.',
   },
   access: {
     read: publishedOrStaff,
@@ -20,151 +30,360 @@ export const ServiceListings: CollectionConfig = {
   },
   versions: { drafts: true },
   defaultSort: 'sortOrder',
+  hooks: {
+    beforeValidate: [
+      ({ data, originalDoc }) => {
+        if (!data) return data;
+        if (!data.slug && !originalDoc?.slug && typeof data.title === 'string')
+          data.slug = data.title
+            .normalize('NFKD')
+            .replace(/\p{Diacritic}/gu, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '')
+            .slice(0, 160);
+        const current = { ...originalDoc, ...data };
+        if (current._status === 'published' && !current.slug)
+          throw new ValidationError({
+            errors: [
+              {
+                path: 'slug',
+                message: 'Enter a unique listing reference using lowercase letters and hyphens.',
+              },
+            ],
+          });
+        if (current._status === 'published' && !current.photo && !current.image)
+          throw new ValidationError({
+            errors: [
+              {
+                path: 'photo',
+                message: 'Upload a cover photo or add an image URL before publishing.',
+              },
+            ],
+          });
+        return data;
+      },
+    ],
+  },
   fields: [
     {
-      name: 'slug',
-      type: 'text',
-      required: true,
-      unique: true,
-      index: true,
-      validate: (value: unknown) =>
-        typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
-          ? true
-          : 'Use lowercase words separated by hyphens.',
-    },
-    {
       name: 'service',
-      type: 'select',
-      required: true,
+      label: 'What are you adding?',
+      type: 'radio',
       index: true,
+      required: true,
+      defaultValue: 'hotels',
+      admin: { layout: 'horizontal' },
       options: [
-        { label: 'Hotels', value: 'hotels' },
-        { label: 'Tour packages', value: 'tours' },
+        { label: 'Hotel', value: 'hotels' },
+        { label: 'Tour package', value: 'tours' },
         { label: 'Car hire', value: 'cars' },
         { label: 'Visa & documents', value: 'visa' },
       ],
     },
-    { name: 'title', type: 'text', localized: true, required: true },
-    { name: 'description', type: 'textarea', localized: true, required: true },
-    { name: 'location', type: 'text', localized: true, required: true },
     {
-      name: 'image',
+      name: 'title',
+      label: 'Listing name',
       type: 'text',
+      localized: true,
       required: true,
-      admin: { description: 'Public HTTPS image URL, including uploaded Media.' },
-      validate: (value: unknown) => {
-        try {
-          return typeof value === 'string' && new URL(value).protocol === 'https:'
-            ? true
-            : 'Use an HTTPS image URL.';
-        } catch {
-          return 'Use an HTTPS image URL.';
-        }
-      },
+      admin: { placeholder: 'e.g. Bole Business Hotel' },
     },
-    { name: 'imageAlt', type: 'text', localized: true, required: true },
     {
-      name: 'unitPrice',
-      type: 'group',
-      fields: [
+      type: 'tabs',
+      tabs: [
         {
-          name: 'amount',
-          type: 'number',
-          min: 0,
-          required: true,
-          validate: integer,
-          admin: { description: 'Minor currency units: 950000 = ETB 9,500.' },
+          label: 'Details',
+          fields: [
+            {
+              name: 'description',
+              label: 'What is included?',
+              type: 'textarea',
+              localized: true,
+              required: true,
+              admin: {
+                description:
+                  'Describe the experience, inclusions and any exclusions customers should know.',
+              },
+            },
+            {
+              name: 'location',
+              label: 'City or destination',
+              type: 'text',
+              localized: true,
+              required: true,
+            },
+            {
+              type: 'collapsible',
+              label: 'Hotel details',
+              admin: { condition: serviceIs('hotels') },
+              fields: [
+                {
+                  name: 'hotelClass',
+                  label: 'Hotel category',
+                  type: 'select',
+                  defaultValue: 'any',
+                  options: [
+                    { label: 'Any category', value: 'any' },
+                    { label: 'Standard', value: 'standard' },
+                    { label: 'Premium', value: 'premium' },
+                    { label: 'Luxury', value: 'luxury' },
+                  ],
+                  admin: {
+                    description:
+                      'Include the room type, meals, amenities and check-in arrangements in the description.',
+                  },
+                },
+              ],
+            },
+            {
+              type: 'collapsible',
+              label: 'Tour details',
+              admin: { condition: serviceIs('tours') },
+              fields: [
+                {
+                  name: 'durationDays',
+                  label: 'Tour length (days)',
+                  type: 'number',
+                  defaultValue: 7,
+                  min: 1,
+                  max: 90,
+                  validate: wholeBetween(1, 90),
+                  admin: {
+                    description:
+                      'Include the route, daily highlights, transport and included meals in the description.',
+                  },
+                },
+                {
+                  name: 'destinationSlug',
+                  label: 'Itinerary page (optional)',
+                  type: 'text',
+                  admin: {
+                    description:
+                      'Enter an existing Destination slug, such as bali, to link its itinerary.',
+                  },
+                },
+              ],
+            },
+            {
+              type: 'collapsible',
+              label: 'Car-hire details',
+              admin: { condition: serviceIs('cars') },
+              fields: [
+                {
+                  name: 'driver',
+                  label: 'Driver arrangement',
+                  type: 'select',
+                  defaultValue: 'either',
+                  options: [
+                    { label: 'Both options', value: 'either' },
+                    { label: 'With a driver', value: 'withDriver' },
+                    { label: 'Self-drive', value: 'selfDrive' },
+                  ],
+                  admin: {
+                    description:
+                      'Include the vehicle class, luggage space, fuel policy and mileage in the description.',
+                  },
+                },
+              ],
+            },
+            {
+              type: 'collapsible',
+              label: 'Visa & document details',
+              admin: { condition: serviceIs('visa') },
+              fields: [
+                {
+                  name: 'assistance',
+                  label: 'Service provided',
+                  type: 'select',
+                  defaultValue: 'visaApplication',
+                  options: [
+                    { label: 'Visa application support', value: 'visaApplication' },
+                    { label: 'Document review', value: 'documentReview' },
+                    { label: 'Document & appointment assistance', value: 'documentAssistance' },
+                  ],
+                  admin: {
+                    description:
+                      'Describe the support offered and whether embassy or third-party fees are included.',
+                  },
+                },
+              ],
+            },
+          ],
         },
         {
-          name: 'currency',
-          type: 'select',
-          options: ['ETB', 'USD', 'EUR', 'GBP'],
-          defaultValue: 'ETB',
-          required: true,
+          label: 'Photos',
+          fields: [
+            {
+              name: 'photo',
+              label: 'Cover photo',
+              type: 'upload',
+              relationTo: 'media',
+              admin: {
+                description:
+                  'Upload a photo from your computer or choose one from the media library.',
+              },
+            },
+            {
+              name: 'imageAlt',
+              label: 'Photo description (optional)',
+              type: 'text',
+              localized: true,
+              admin: { description: 'Uses the uploaded photo’s description when left blank.' },
+            },
+            {
+              type: 'collapsible',
+              label: 'Use an image link instead',
+              admin: { initCollapsed: true },
+              fields: [
+                {
+                  name: 'image',
+                  label: 'Image URL',
+                  type: 'text',
+                  admin: {
+                    description:
+                      'Optional HTTPS image link. An uploaded cover photo takes priority.',
+                  },
+                  validate: (value: unknown) => {
+                    if (!value) return true;
+                    try {
+                      return typeof value === 'string' && new URL(value).protocol === 'https:'
+                        ? true
+                        : 'Use an HTTPS image URL.';
+                    } catch {
+                      return 'Use an HTTPS image URL.';
+                    }
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Price & availability',
+          fields: [
+            {
+              name: 'unitPrice',
+              label: 'Price',
+              type: 'group',
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'currency',
+                      type: 'select',
+                      options: ['ETB', 'USD', 'EUR', 'GBP'],
+                      defaultValue: 'ETB',
+                      required: true,
+                      admin: { width: '30%' },
+                    },
+                    {
+                      name: 'amount',
+                      type: 'number',
+                      min: 0,
+                      required: true,
+                      validate: integer,
+                      admin: {
+                        width: '70%',
+                        components: { Field: './components/PriceField#PriceField' },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'priceUnit',
+              label: 'Charge per',
+              type: 'select',
+              required: true,
+              options: [
+                { label: 'Room / night', value: 'roomNight' },
+                { label: 'Rental day', value: 'day' },
+                { label: 'Person', value: 'person' },
+                { label: 'Booking', value: 'booking' },
+              ],
+              filterOptions: ({ data, options }) =>
+                options.filter((option) =>
+                  servicePriceUnits[(data?.service as ManagedService) ?? 'hotels']?.includes(
+                    typeof option === 'string' ? option : option.value,
+                  ),
+                ),
+              validate: (
+                value: unknown,
+                { siblingData }: { siblingData: { service?: ManagedService } },
+              ) =>
+                servicePriceUnits[siblingData.service ?? 'hotels']?.includes(String(value))
+                  ? true
+                  : 'Choose a pricing unit suitable for this service.',
+            },
+            {
+              name: 'capacity',
+              label: 'Maximum guests / passengers',
+              type: 'number',
+              defaultValue: 2,
+              min: 1,
+              max: 100,
+              required: true,
+              validate: wholeBetween(1, 100),
+              admin: {
+                components: { Label: './components/CapacityLabel#CapacityLabel' },
+              },
+            },
+            {
+              name: 'available',
+              label: 'Accept new bookings',
+              type: 'checkbox',
+              defaultValue: true,
+            },
+          ],
+        },
+        {
+          label: 'Search & display',
+          fields: [
+            {
+              name: 'searchTerms',
+              label: 'Search locations & aliases',
+              type: 'array',
+              admin: {
+                description:
+                  'Add city names, airport codes or alternative spellings. Use * for services available worldwide.',
+              },
+              fields: [
+                { name: 'label', label: 'Location or keyword', type: 'text', required: true },
+              ],
+            },
+            {
+              name: 'slug',
+              label: 'Listing reference',
+              type: 'text',
+              unique: true,
+              index: true,
+              maxLength: 160,
+              admin: {
+                description: 'Created from the listing name if left blank. Must be unique.',
+              },
+              validate: (value: unknown) =>
+                !value ||
+                (typeof value === 'string' &&
+                  value.length <= 160 &&
+                  /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))
+                  ? true
+                  : 'Use lowercase words separated by hyphens.',
+            },
+            {
+              name: 'sortOrder',
+              label: 'Display order',
+              type: 'number',
+              defaultValue: 0,
+              required: true,
+              validate: integer,
+              admin: { description: 'Lower numbers appear first.' },
+            },
+          ],
         },
       ],
     },
-    {
-      name: 'priceUnit',
-      type: 'select',
-      required: true,
-      validate: (value: unknown, { siblingData }: { siblingData: { service?: ManagedService } }) =>
-        servicePriceUnits[siblingData.service ?? 'hotels']?.includes(String(value))
-          ? true
-          : 'Choose a pricing unit suitable for this service.',
-      options: [
-        { label: 'Per room / night', value: 'roomNight' },
-        { label: 'Per day', value: 'day' },
-        { label: 'Per person', value: 'person' },
-        { label: 'Per booking', value: 'booking' },
-      ],
-    },
-    {
-      name: 'available',
-      type: 'checkbox',
-      defaultValue: true,
-      admin: { description: 'Turn off to remove this listing from browsing and new bookings.' },
-    },
-    {
-      name: 'capacity',
-      type: 'number',
-      defaultValue: 30,
-      min: 1,
-      max: 100,
-      required: true,
-      validate: integer,
-      admin: {
-        description:
-          'Maximum guests per room for hotels, passengers per vehicle for cars, or travellers per booking.',
-      },
-    },
-    {
-      name: 'searchTerms',
-      type: 'array',
-      admin: {
-        description:
-          'City names and aliases to match. Use * for a service available for any destination.',
-      },
-      fields: [{ name: 'label', type: 'text', required: true }],
-    },
-    {
-      name: 'hotelClass',
-      type: 'select',
-      options: ['any', 'standard', 'premium', 'luxury'],
-      defaultValue: 'any',
-      admin: { condition: (data) => data.service === 'hotels' },
-    },
-    {
-      name: 'driver',
-      type: 'select',
-      options: ['either', 'withDriver', 'selfDrive'],
-      defaultValue: 'either',
-      admin: { condition: (data) => data.service === 'cars' },
-    },
-    {
-      name: 'assistance',
-      type: 'select',
-      options: ['visaApplication', 'documentReview', 'documentAssistance'],
-      defaultValue: 'visaApplication',
-      admin: { condition: (data) => data.service === 'visa' },
-    },
-    {
-      name: 'durationDays',
-      type: 'number',
-      defaultValue: 7,
-      min: 1,
-      max: 90,
-      validate: integer,
-      admin: { condition: (data) => data.service === 'tours' },
-    },
-    {
-      name: 'destinationSlug',
-      type: 'text',
-      admin: {
-        condition: (data) => data.service === 'tours',
-        description: 'Optional slug of the editorial Destination page.',
-      },
-    },
-    { name: 'sortOrder', type: 'number', defaultValue: 0, required: true, validate: integer },
   ],
 };
