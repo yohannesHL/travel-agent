@@ -5,6 +5,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical';
 import { buildConfig } from 'payload';
 import sharp from 'sharp';
 import { Articles, Destinations, Media, Pages, Staff } from './collections';
+import { ServiceListings } from './service-listings';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const secret = process.env.PAYLOAD_SECRET;
@@ -17,7 +18,7 @@ export default buildConfig({
   serverURL: process.env.CMS_URL ?? 'http://localhost:3001',
   secret,
   admin: { user: 'staff', importMap: { baseDir: dirname } },
-  collections: [Staff, Destinations, Pages, Articles, Media],
+  collections: [Staff, ServiceListings, Destinations, Pages, Articles, Media],
   editor: lexicalEditor(),
   localization: {
     locales: [

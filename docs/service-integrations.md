@@ -22,6 +22,16 @@ Persist the operation before calling a supplier. Both repositories enforce uniqu
 
 A timeout after submission produces `unknown`, which never retries issuance automatically. A crashed worker can leave `processing`/`cancelling`; production must add durable reconciliation/worker recovery against supplier order history. Cancellation uses an atomic status transition; uncertain cancellation also requires reconciliation. Do not add blanket network retries to order creation. A new search creates a new offer and can create another booking intentionally.
 
+## Back-office service catalogue
+
+Hotels, tours, car hire and visa/document assistance default to catalogue-backed discovery and pricing. Payload's **Travel catalogue → Service listings** collection controls localized descriptions, images, location aliases, unit prices, service filters, capacity, ordering and published availability. React and Expo use the public Hono `/v1/service-listings` endpoint. Set `CONTENT_MODE=cms` to read Payload; `demo` reads the shared seed catalogue. An unavailable CMS returns an error rather than silently replacing staff prices with sample stock.
+
+`HOTELS_SOURCE`, `TOURS_SOURCE`, `CARS_SOURCE` and `VISA_SOURCE` accept `catalog` (default) or `supplier`. The Mockoon hotel adapter and inventory remain intact; setting `HOTELS_SOURCE=supplier` restores supplier search/pricing. Flight shopping is unchanged. The `catalog.ts` adapter handles published listing filters and pricing, then delegates confirmation/cancellation to the configured fulfilment adapter. In this local environment that adapter is Mockoon, so catalogue availability is editorial availability, not an allocated room/vehicle inventory or live reservation system.
+
+Offers persist their provider identity. The registry routes searches by service and routes existing offers/reservations by the saved identity, allowing source changes without misrouting cancellation. New live adapters can replace the fulfilment boundary or serve a service directly; retain old adapters while their bookings remain active.
+
+Migration `20261017_024045_service_listings` adds the catalogue, translations, draft versions and document-lock relationships. Apply reviewed CMS migrations before running the updated production build. Seed inserts missing slugs only and preserves existing editorial changes. Operational bookings and traveller data remain in Hono.
+
 ## Live provider choices
 
 Start with **Duffel** for multi-airline flights. Its official [Ethiopian Airlines page](https://duffel.com/flights/airlines/ethiopian-airlines) lists Ethiopian content through Travelport. This recommendation does not assume the agency currently uses Duffel or guarantee onboarding/ETB settlement. The existing `duffel.ts` adapter supports authenticated search and fresh-offer retrieval only; it is inactive without a server-side `DUFFEL_ACCESS_TOKEN`. Those routes are separate from the Mockoon checkout, so adding a shopping token cannot silently turn on ticket issuance.

@@ -1,4 +1,10 @@
 export const journeyEn = {
+  manageListings: 'Manage listings',
+  listingUnit_roomNight: 'per room / night',
+  listingUnit_day: 'per day',
+  listingUnit_person: 'per person',
+  listingUnit_booking: 'per booking',
+  listingItinerary: 'View itinerary',
   calendarOpen: 'Open calendar for {{field}}',
   calendarDates: 'Choose your dates',
   calendarSelect: 'Select a date',
@@ -35,6 +41,12 @@ export const journeyEn = {
   city_FCO: 'Rome',
 } as const;
 export const journeyFr: Record<keyof typeof journeyEn, string> = {
+  manageListings: 'Gérer les services',
+  listingUnit_roomNight: 'par chambre / nuit',
+  listingUnit_day: 'par jour',
+  listingUnit_person: 'par personne',
+  listingUnit_booking: 'par réservation',
+  listingItinerary: 'Voir l’itinéraire',
   calendarOpen: 'Ouvrir le calendrier pour {{field}}',
   calendarDates: 'Choisissez vos dates',
   calendarSelect: 'Choisir une date',

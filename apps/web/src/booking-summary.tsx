@@ -63,5 +63,6 @@ export function offerSearchPath(offer: ReservationOffer) {
   const params = new URLSearchParams(
     Object.entries(offer.search.details).map(([key, value]) => [key, String(value)]),
   );
+  if (offer.search.listingId) params.set('listingId', offer.search.listingId);
   return `/services/${offer.service}?${params}`;
 }

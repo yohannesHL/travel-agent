@@ -20,10 +20,7 @@ test('traveller can register, plan and save an itinerary', async ({ page }) => {
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Good things on the horizon.' })).toBeVisible();
   await page.getByRole('navigation').getByRole('link', { name: 'Tours', exact: true }).click();
-  await page
-    .getByRole('link')
-    .filter({ has: page.getByRole('heading', { name: 'Bali, at your own pace' }) })
-    .click();
+  await page.getByRole('link', { name: 'View itinerary', exact: true }).first().click();
   await page.getByRole('button', { name: 'Create my itinerary' }).click();
   await expect(page.getByRole('heading', { name: 'Bali, at your own pace' })).toBeVisible();
   await page

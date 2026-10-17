@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     staff: Staff;
+    'service-listings': ServiceListing;
     destinations: Destination;
     pages: Page;
     articles: Article;
@@ -80,6 +81,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     staff: StaffSelect<false> | StaffSelect<true>;
+    'service-listings': ServiceListingsSelect<false> | ServiceListingsSelect<true>;
     destinations: DestinationsSelect<false> | DestinationsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
@@ -150,6 +152,60 @@ export interface Staff {
     | null;
   password?: string | null;
   collection: 'staff';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "service-listings".
+ */
+export interface ServiceListing {
+  id: number;
+  slug: string;
+  service: 'hotels' | 'tours' | 'cars' | 'visa';
+  title: string;
+  description: string;
+  location: string;
+  /**
+   * Public HTTPS image URL, including uploaded Media.
+   */
+  image: string;
+  imageAlt: string;
+  unitPrice: {
+    /**
+     * Minor currency units: 950000 = ETB 9,500.
+     */
+    amount: number;
+    currency: 'ETB' | 'USD' | 'EUR' | 'GBP';
+  };
+  priceUnit: 'roomNight' | 'day' | 'person' | 'booking';
+  /**
+   * Turn off to remove this listing from browsing and new bookings.
+   */
+  available?: boolean | null;
+  /**
+   * Maximum guests per room for hotels, passengers per vehicle for cars, or travellers per booking.
+   */
+  capacity: number;
+  /**
+   * City names and aliases to match. Use * for a service available for any destination.
+   */
+  searchTerms?:
+    | {
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  hotelClass?: ('any' | 'standard' | 'premium' | 'luxury') | null;
+  driver?: ('either' | 'withDriver' | 'selfDrive') | null;
+  assistance?: ('visaApplication' | 'documentReview' | 'documentAssistance') | null;
+  durationDays?: number | null;
+  /**
+   * Optional slug of the editorial Destination page.
+   */
+  destinationSlug?: string | null;
+  sortOrder: number;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -308,6 +364,10 @@ export interface PayloadLockedDocument {
         value: number | Staff;
       } | null)
     | ({
+        relationTo: 'service-listings';
+        value: number | ServiceListing;
+      } | null)
+    | ({
         relationTo: 'destinations';
         value: number | Destination;
       } | null)
@@ -389,6 +449,43 @@ export interface StaffSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "service-listings_select".
+ */
+export interface ServiceListingsSelect<T extends boolean = true> {
+  slug?: T;
+  service?: T;
+  title?: T;
+  description?: T;
+  location?: T;
+  image?: T;
+  imageAlt?: T;
+  unitPrice?:
+    | T
+    | {
+        amount?: T;
+        currency?: T;
+      };
+  priceUnit?: T;
+  available?: T;
+  capacity?: T;
+  searchTerms?:
+    | T
+    | {
+        label?: T;
+        id?: T;
+      };
+  hotelClass?: T;
+  driver?: T;
+  assistance?: T;
+  durationDays?: T;
+  destinationSlug?: T;
+  sortOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

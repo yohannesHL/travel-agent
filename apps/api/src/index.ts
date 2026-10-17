@@ -4,10 +4,13 @@ import { createApp } from './app';
 import { hashPassword } from './auth';
 import { readConfig } from './config';
 import { createPostgresRepository } from './db/postgres-repository';
+import { createCatalogProvider } from './integrations/catalog';
 import { createDuffelShoppingProvider } from './integrations/duffel';
 import { createMockoonProvider } from './integrations/mockoon';
+import { reservationProviders } from './integrations/reservations';
 import { bookingProvider, cmsContent, demoContent } from './providers';
 import { MemoryRepository } from './repository';
+import { cmsServiceCatalog, demoServiceCatalog } from './service-catalog';
 
 const config = readConfig();
 const repository =
@@ -23,10 +26,27 @@ if (config.DEMO_STAFF_EMAIL && config.DEMO_STAFF_PASSWORD)
     role: 'agent',
     passwordHash: await hashPassword(config.DEMO_STAFF_PASSWORD),
   });
+const serviceCatalog =
+  config.CONTENT_MODE === 'cms' ? cmsServiceCatalog(config.CMS_URL) : demoServiceCatalog;
+const supplier =
+  config.BOOKING_MODE === 'mockoon' ? createMockoonProvider(config.MOCKOON_URL) : undefined;
+const catalog = supplier ? createCatalogProvider(serviceCatalog, supplier) : undefined;
 const app = createApp({
   repository,
+  serviceCatalog,
   reservations:
-    config.BOOKING_MODE === 'mockoon' ? createMockoonProvider(config.MOCKOON_URL) : undefined,
+    supplier && catalog
+      ? reservationProviders(
+          {
+            flights: supplier,
+            hotels: config.HOTELS_SOURCE === 'catalog' ? catalog : supplier,
+            tours: config.TOURS_SOURCE === 'catalog' ? catalog : supplier,
+            cars: config.CARS_SOURCE === 'catalog' ? catalog : supplier,
+            visa: config.VISA_SOURCE === 'catalog' ? catalog : supplier,
+          },
+          [supplier, catalog],
+        )
+      : undefined,
   flightShopping: config.DUFFEL_ACCESS_TOKEN
     ? createDuffelShoppingProvider(config.DUFFEL_ACCESS_TOKEN)
     : undefined,

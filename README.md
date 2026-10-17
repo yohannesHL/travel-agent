@@ -34,7 +34,7 @@ packages/
   contracts/       Zod schemas and inferred TypeScript types
   api-client/      Validated fetch client for web and native
   i18n/            English/French UI resources and formatters
-  catalog/         Localized demonstration destinations
+  catalog/         Localized destination and service-listing seeds
   design-tokens/   Shared semantic colors and spacing
 ```
 
@@ -43,8 +43,8 @@ packages/
 | Web | Responsive landing, search/filter, destination detail, account, trips, itinerary editing, flight/hotel/car/tour/visa-service booking | SSR/prerendering, blog/page rendering, full SEO pipeline |
 | Native | Explore, destination planning, trips, notes, account, service search/checkout/cancellation, passport forms, stored sessions | Native date picker, offline sync, push notifications, store branding |
 | Identity | Registration/login/logout, scrypt passwords, hashed expiring sessions, HTTP-only browser cookies, native bearer tokens | Verification, password recovery, social sign-in, distributed throttling |
-| Content | Localized destinations, staff roles, drafts, media, page/article models, content seed | Rendering CMS pages/articles in the public apps, production email delivery |
-| Commerce | Schema-based Mockoon inventory, price validation, passport validation, idempotent reservations and cancellation | Live supplier adapters, ticket issuance, payments/refunds and verified webhooks |
+| Content | Localized destinations and hotel/tour/car/visa listings, prices, availability, staff roles, drafts, media, page/article models | Rendering CMS pages/articles in the public apps, production email delivery |
+| Commerce | CMS catalogue pricing, retained Mockoon supplier adapter, price validation, passport validation, idempotent reservations and cancellation | Live supplier adapters, ticket issuance, payments/refunds and verified webhooks |
 | Persistence | PostgreSQL adapter and committed migrations; independent CMS/application schemas | Backups, monitoring, retention policy and operational scaling |
 | Integrations | Content and booking boundaries; payment/notification interfaces | Provider implementations; AI assistant orchestration if desired |
 
@@ -67,7 +67,7 @@ pnpm db:up
 pnpm db:migrate
 ```
 
-Set `DATA_MODE=postgres` in `apps/api/.env`, then restart `pnpm dev`. If you change the PostgreSQL credentials in the root `.env`, update the `DATABASE_URL` in both API and CMS env files. Application tables live in schema `travel`; CMS tables live in `public`.
+Set `DATA_MODE=postgres` in `apps/api/.env`, then restart `pnpm dev`. If you change the PostgreSQL credentials in the root `.env`, update the `DATABASE_URL` in both API and CMS env files. If port 5432 is occupied, set `POSTGRES_PORT` in the root `.env` and use that port in both database URLs. Application tables live in schema `travel`; CMS tables live in `public`.
 
 For schema changes, edit `apps/api/src/db/schema.ts`, run `pnpm db:generate`, inspect the generated SQL, and run `pnpm db:migrate`. Never use schema push against a production database.
 
@@ -75,9 +75,13 @@ For schema changes, edit `apps/api/src/db/schema.ts`, run `pnpm db:generate`, in
 
 1. Run `pnpm bootstrap` and `pnpm db:up`.
 2. Set `CMS_ADMIN_EMAIL` and a password of at least 12 characters in `apps/cms/.env`.
-3. Run `pnpm cms:seed`. This creates the administrator and publishes six sample destinations in English and French. It does not overwrite existing content.
+3. Run `pnpm cms:seed`. This creates the administrator, six destinations and sample hotel, tour, car-hire and visa/document listings in English and French. It does not overwrite existing content.
 4. Run `pnpm dev:cms`, then sign in at <http://localhost:3001/admin>.
-5. Set `CONTENT_MODE=cms` in `apps/api/.env` and restart the API.
+5. Set `CONTENT_MODE=cms` and `CMS_URL` in `apps/api/.env` and restart the API. Keep `HOTELS_SOURCE`, `TOURS_SOURCE`, `CARS_SOURCE` and `VISA_SOURCE` set to `catalog` (the default).
+
+Manage listings at `/admin/collections/service-listings`. Editors control photos, localized copy, destination/search aliases, prices, pricing units, guest capacity and service-specific filters. Publish a listing to show it in the customer apps; switch off Available to stop new selections. Changes are checked again before booking. The staff application includes a **Manage listings** link; set its `VITE_CMS_URL` if the CMS uses a custom address. CMS accounts have their own sign-in.
+
+The existing hotel supplier integration is retained. Each service can later switch to `supplier` independently without changing checkout. Flights continue using the supplier adapter. Local confirmations still use Mockoon; the CMS manages catalogue content, not reservations or payment. With `CONTENT_MODE=demo`, the same catalogue uses explicit in-process seed data instead of Payload.
 
 Published destination edits now feed the React and Expo catalogues through Hono. Drafts and staff records are private. Administrators manage staff accounts and deletions; editors can create, edit and publish content. Media files are public and stored in `apps/cms/media`; uploaded URLs must be reachable by the phone/browser. Paste a media URL into a destination's image field. The page/article schemas are ready for future public routes, but those routes are not implemented yet.
 

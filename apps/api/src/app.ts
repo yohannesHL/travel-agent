@@ -3,6 +3,7 @@ import {
   createTripSchema,
   credentialsSchema,
   localeSchema,
+  managedServiceSchema,
   registrationSchema,
   type Trip,
   type User,
@@ -18,10 +19,11 @@ import { ZodError, z } from 'zod';
 import { createToken, hashPassword, hashToken, verifyPassword } from './auth';
 import { registerFlightRoutes } from './flight-routes';
 import type { FlightShoppingProvider } from './integrations/flights';
-import type { ReservationProvider } from './integrations/reservations';
+import type { ReservationProvider, ReservationProviders } from './integrations/reservations';
 import { AppError, type BookingProvider, type ContentProvider } from './providers';
 import type { Owner, Repository } from './repository';
 import { registerReservationRoutes } from './reservation-routes';
+import { demoServiceCatalog, type ServiceCatalog } from './service-catalog';
 
 export type Env = {
   Variables: {
@@ -39,7 +41,8 @@ type Options = {
   origins: string[];
   production?: boolean;
   flightShopping?: FlightShoppingProvider;
-  reservations?: ReservationProvider;
+  reservations?: ReservationProvider | ReservationProviders;
+  serviceCatalog?: ServiceCatalog;
 };
 const SESSION_DAYS = 7;
 export const user = (c: Context<Env>) => {
@@ -56,6 +59,7 @@ export function createApp({
   production = false,
   flightShopping,
   reservations,
+  serviceCatalog = demoServiceCatalog,
 }: Options) {
   const app = new Hono<Env>();
   const authAttempts = new Map<string, { count: number; until: number }>();
@@ -213,6 +217,10 @@ export function createApp({
     if (token) await repository.deleteSession(hashToken(token));
     deleteCookie(c, 'travel_session', { path: '/', secure: production, sameSite: 'Lax' });
     return c.json({ ok: true });
+  });
+  app.get('/v1/service-listings', async (c) => {
+    const service = managedServiceSchema.parse(c.req.query('service'));
+    return c.json(await serviceCatalog.listings(service));
   });
   app.get('/v1/destinations', async (c) => {
     const locale = localeSchema.parse(c.req.query('locale') ?? 'en');

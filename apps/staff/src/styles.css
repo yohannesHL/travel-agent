@@ -5,6 +5,11 @@ select {
 * {
   box-sizing: border-box;
 }
+.catalog-link {
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 :root {
   font-family: "Outfit Variable", sans-serif;
   color: var(--ink);

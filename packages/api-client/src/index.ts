@@ -6,10 +6,12 @@ import {
   type FlightSearch,
   flightOfferSchema,
   type Locale,
+  type ManagedService,
   type ReservationCheckout,
   type ReservationSearch,
   reservationOfferSchema,
   reservationSchema,
+  serviceListingSchema,
   sessionSchema,
   tripSchema,
   type UpdateTrip,
@@ -86,6 +88,8 @@ export function createApiClient(options: Options) {
     return parsed.data;
   }
   return {
+    serviceListings: (service: ManagedService) =>
+      request(`/service-listings?service=${service}`, z.array(serviceListingSchema)),
     bookingCapabilities: () => request('/booking-capabilities', bookingCapabilitiesSchema),
     searchFlights: (input: FlightSearch) =>
       request('/flights/search', z.array(flightOfferSchema), {

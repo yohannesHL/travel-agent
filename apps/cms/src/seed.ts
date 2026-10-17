@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { getDemoDestinations } from '@travel/catalog';
+import { getDemoDestinations, sampleServiceListings } from '@travel/catalog';
 import { registrationSchema } from '@travel/contracts';
 import { getPayload } from 'payload';
 import config from './payload.config';
@@ -59,7 +59,48 @@ try {
         },
       });
   }
-  console.log('Staff account and translated destinations are ready.');
+  for (const listing of sampleServiceListings()) {
+    const existing = await payload.find({
+      collection: 'service-listings',
+      where: { slug: { equals: listing.id } },
+      limit: 1,
+    });
+    if (existing.totalDocs > 0) continue;
+    const data = {
+      ...listing,
+      id: undefined,
+      slug: listing.id,
+      title: listing.title.en,
+      description: listing.description.en,
+      location: listing.location.en,
+      image: listing.image.url,
+      imageAlt: listing.image.alt.en,
+      searchTerms: listing.searchTerms.map((label) => ({ label })),
+      _status: 'published' as const,
+    };
+    const created = await payload.create({
+      collection: 'service-listings',
+      data,
+      locale: 'en',
+      overrideAccess: true,
+    });
+    await payload.update({
+      collection: 'service-listings',
+      id: created.id,
+      locale: 'fr',
+      overrideAccess: true,
+      data: {
+        title: listing.title.fr,
+        description: listing.description.fr,
+        location: listing.location.fr,
+        imageAlt: listing.image.alt.fr,
+        _status: 'published',
+      },
+    });
+  }
+  console.log(
+    'Translated destinations and service listings are ready. Existing editorial content was preserved.',
+  );
 } finally {
   await payload.destroy();
 }

@@ -46,6 +46,7 @@ function ServiceForm({ service, destination }: { service: ServiceKind; destinati
       const input = reservationSearchSchema.safeParse({
         service,
         details: serviceDetailsFromValues(service, values),
+        listingId: values.listingId || undefined,
       });
       setInvalid(!input.success);
       return input.success ? api.searchOffers(input.data) : undefined;
@@ -72,7 +73,7 @@ function ServiceForm({ service, destination }: { service: ServiceKind; destinati
                     title={t(`option_${option}`)}
                     secondary={values[f.name] !== option}
                     onPress={() => {
-                      setValues({ ...values, [f.name]: option });
+                      setValues({ ...values, [f.name]: option, listingId: '' });
                       search.reset();
                     }}
                   />
@@ -87,6 +88,9 @@ function ServiceForm({ service, destination }: { service: ServiceKind; destinati
               onChangeText={(value) => {
                 setValues({
                   ...values,
+                  ...(['destination', 'pickup', 'durationDays'].includes(f.name)
+                    ? { listingId: '' }
+                    : {}),
                   [f.name]:
                     service === 'flights' && ['origin', 'destination'].includes(f.name)
                       ? value.toUpperCase()

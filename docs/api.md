@@ -11,10 +11,11 @@ Default origin: `http://localhost:4000`. Writes accept `application/json`, limit
 | POST | `/v1/auth/logout` | Revokes the session |
 | GET | `/v1/destinations?locale=en&q=&region=` | Published, translated catalogue |
 | GET | `/v1/destinations/:slug?locale=fr` | Destination detail |
+| GET | `/v1/service-listings?service=hotels` | Public published, available listings for hotels, tours, cars or visa; English/French copy and unit prices |
 | GET / POST | `/v1/trips` | List guest/account itineraries / create without login |
 | GET / PATCH | `/v1/trips/:id` | Read/edit the current guest/account itinerary and notes |
 | GET | `/v1/booking-capabilities` | Search/checkout support by service |
-| POST | `/v1/offers/search` | Guest/account search `{service,details}`; returns owned expiring offers |
+| POST | `/v1/offers/search` | Guest/account search `{service,details,listingId?}`; returns owned expiring offers |
 | GET | `/v1/offers/:id` | Read an owned unexpired offer |
 | POST | `/v1/reservations` | Account required; confirm `{operationId,offerId,expectedTotal,contactName,email,phone,passengers}` |
 | GET | `/v1/reservations` | List owned reservations |
@@ -23,6 +24,8 @@ Default origin: `http://localhost:4000`. Writes accept `application/json`, limit
 | GET | `/v1/staff/reservations` | All reservations; operational agent role only |
 
 The schemas in `packages/contracts` define exact fields. Money uses integer minor units and an explicit currency; formatting never converts currencies. Flight searches use 3-letter airport codes, 1–9 travellers and one-way/return dates. Other services have their own shared search fields. Visa booking confirms the agency's assistance service, not a visa decision.
+
+For catalogue-backed services, `listingId` restricts the search to the selected published listing. Hono calculates hotel room/nights, car rental days, tour/visa per-person or flat booking totals, checks capacity and matching filters, and re-reads availability and price before confirmation. Unpublishing or disabling a selected listing prevents a new booking. `HOTELS_SOURCE`, `TOURS_SOURCE`, `CARS_SOURCE` and `VISA_SOURCE` select catalogue or supplier search independently. Existing reservations continue to resolve their stored provider identity for cancellation.
 
 Flight checkout requires one distinct valid passport per traveller, names, nationality, birth date, issuing country, expiry and gender. Other services use the lead contact without passport collection. Client prices are compared with the stored offer and revalidated supplier price. Expired/changed offers return 409. Missing passport/invalid fields return 400. Cross-customer reads/writes return 404; unauthenticated purchase/private-history access returns 401; non-agent staff access returns 403.
 

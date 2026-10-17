@@ -7,6 +7,7 @@ export type Locale = z.infer<typeof localeSchema>;
 import { moneySchema } from './money';
 
 export * from './money';
+export * from './service-listings';
 
 export const destinationSchema = z.object({
   slug: z.string(),

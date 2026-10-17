@@ -123,6 +123,20 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 22px;
 }
+.catalog-listing {
+  min-width: 0;
+}
+.catalog-listing .recommendation-card {
+  width: 100%;
+  text-align: left;
+}
+.listing-price {
+  color: var(--ink);
+  font-weight: 500;
+}
+.listing-details {
+  margin-top: 10px;
+}
 .recommendation-grid:has(> :last-child:nth-child(3)) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }

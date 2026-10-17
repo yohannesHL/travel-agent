@@ -91,6 +91,19 @@ function App() {
         </div>
         <span className="portal-label">{t('portalTitle')}</span>
         <div className="portal-actions">
+          {user.data?.role === 'agent' && (
+            <a
+              className="catalog-link"
+              href={
+                new URL(
+                  '/admin/collections/service-listings',
+                  import.meta.env.VITE_CMS_URL ?? 'http://localhost:3001',
+                ).href
+              }
+            >
+              {t('manageListings')}
+            </a>
+          )}
           <label>
             <span className="sr-only">{t('language')}</span>
             <select value={locale} onChange={(e) => void i18n.changeLanguage(e.target.value)}>

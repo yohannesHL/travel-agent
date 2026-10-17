@@ -22,6 +22,11 @@
                   {
                     "type": "object",
                     "properties": {
+                      "listingId": {
+                        "type": "string",
+                        "maxLength": 160,
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
                       "service": {
                         "type": "string",
                         "const": "flights"
@@ -80,6 +85,11 @@
                   {
                     "type": "object",
                     "properties": {
+                      "listingId": {
+                        "type": "string",
+                        "maxLength": 160,
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
                       "service": {
                         "type": "string",
                         "const": "tours"
@@ -118,6 +128,11 @@
                   {
                     "type": "object",
                     "properties": {
+                      "listingId": {
+                        "type": "string",
+                        "maxLength": 160,
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
                       "service": {
                         "type": "string",
                         "const": "hotels"
@@ -172,6 +187,11 @@
                   {
                     "type": "object",
                     "properties": {
+                      "listingId": {
+                        "type": "string",
+                        "maxLength": 160,
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
                       "service": {
                         "type": "string",
                         "const": "cars"
@@ -226,6 +246,11 @@
                   {
                     "type": "object",
                     "properties": {
+                      "listingId": {
+                        "type": "string",
+                        "maxLength": 160,
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
                       "service": {
                         "type": "string",
                         "const": "visa"

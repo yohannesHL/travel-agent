@@ -90,6 +90,7 @@ function ServiceForm({ service }: { service: ServiceKind }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<Record<string, string>>(() => ({
     ...initialServiceValues(service),
+    ...(search.get('listingId') ? { listingId: search.get('listingId') ?? '' } : {}),
     ...(service === 'flights' ? { origin: 'ADD', destination: 'LHR' } : {}),
     ...Object.fromEntries(
       serviceFields[service]
@@ -103,6 +104,7 @@ function ServiceForm({ service }: { service: ServiceKind }) {
       const parsed = reservationSearchSchema.safeParse({
         service,
         details: serviceDetailsFromValues(service, values),
+        listingId: values.listingId || undefined,
       });
       setInvalid(!parsed.success);
       return parsed.success ? api.searchOffers(parsed.data) : undefined;
@@ -174,7 +176,7 @@ function ServiceForm({ service }: { service: ServiceKind }) {
                     id={`search-${f.name}`}
                     value={values[f.name]}
                     onChange={(e) => {
-                      setValues({ ...values, [f.name]: e.target.value });
+                      setValues({ ...values, [f.name]: e.target.value, listingId: '' });
                       find.reset();
                     }}
                   >
@@ -220,6 +222,9 @@ function ServiceForm({ service }: { service: ServiceKind }) {
                     onChange={(e) => {
                       setValues({
                         ...values,
+                        ...(['destination', 'pickup', 'durationDays'].includes(f.name)
+                          ? { listingId: '' }
+                          : {}),
                         [f.name]:
                           service === 'flights' && ['origin', 'destination'].includes(f.name)
                             ? e.target.value.toUpperCase()

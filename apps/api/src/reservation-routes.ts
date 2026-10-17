@@ -1,27 +1,40 @@
 import {
   type Reservation,
+  type ReservationOffer,
   reservationCheckoutSchema,
   reservationOfferSchema,
   reservationSearchSchema,
+  type ServiceKind,
   serviceKinds,
   travellerCount,
 } from '@travel/contracts';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { type Env, owner, user } from './app';
-import type { ReservationProvider } from './integrations/reservations';
+import type { ReservationProvider, ReservationProviders } from './integrations/reservations';
 import { AppError } from './providers';
 import type { Repository } from './repository';
 
 export function registerReservationRoutes(
   app: Hono<Env>,
   repository: Repository,
-  provider?: ReservationProvider,
+  provider?: ReservationProvider | ReservationProviders,
 ) {
-  const supplier = () => {
-    if (!provider)
+  const resolve = (target: ServiceKind | ReservationOffer) =>
+    !provider
+      ? undefined
+      : 'forService' in provider
+        ? typeof target === 'string'
+          ? provider.forService(target)
+          : provider.forOffer(target)
+        : typeof target === 'string' || provider.id === target.supplierId
+          ? provider
+          : undefined;
+  const supplier = (target: ServiceKind | ReservationOffer) => {
+    const found = resolve(target);
+    if (!found)
       throw new AppError('supplier_unconfigured', 'Booking is currently unavailable.', 503);
-    return provider;
+    return found;
   };
   const staff = (c: Parameters<typeof user>[0]) => {
     if (user(c).role !== 'agent') throw new AppError('forbidden', 'Staff access required.', 403);
@@ -29,14 +42,16 @@ export function registerReservationRoutes(
   app.get('/v1/booking-capabilities', (c) =>
     c.json(
       Object.fromEntries(
-        serviceKinds.map((kind) => [kind, { search: !!provider, checkout: !!provider }]),
+        serviceKinds.map((kind) => [kind, { search: !!resolve(kind), checkout: !!resolve(kind) }]),
       ),
     ),
   );
   app.post('/v1/offers/search', async (c) => {
     const identity = owner(c);
     const input = reservationSearchSchema.parse(await c.req.json());
-    const offers = z.array(reservationOfferSchema).parse(await supplier().search(input));
+    const offers = z
+      .array(reservationOfferSchema)
+      .parse(await supplier(input.service).search(input));
     await repository.saveOffers(identity, offers);
     return c.json(offers);
   });
@@ -60,7 +75,8 @@ export function registerReservationRoutes(
   });
   app.post('/v1/reservations', async (c) => {
     const account = user(c);
-    const activeSupplier = supplier();
+    if (!provider)
+      throw new AppError('supplier_unconfigured', 'Booking is currently unavailable.', 503);
     const input = reservationCheckoutSchema.parse(await c.req.json());
     const existing = await repository.reservation(input.operationId);
     const replay = (record: Reservation) => {
@@ -75,6 +91,7 @@ export function registerReservationRoutes(
     if (existing) return replay(existing);
     const offer = await repository.offer(input.offerId, account.id);
     if (!offer) throw new AppError('not_found', 'Option not found.', 404);
+    const activeSupplier = supplier(offer);
     if (offer.supplierId !== activeSupplier.id || Date.parse(offer.expiresAt) <= Date.now())
       throw new AppError('offer_expired', 'Search again for current availability.', 409);
     if (offer.service === 'flights') {
@@ -129,7 +146,7 @@ export function registerReservationRoutes(
     if (record.status === 'cancelled') return c.json(record);
     if (record.status !== 'confirmed')
       throw new AppError('booking_conflict', 'This booking cannot be cancelled now.', 409);
-    const activeSupplier = supplier();
+    const activeSupplier = supplier(record.offer);
     if (activeSupplier.id !== record.offer.supplierId)
       throw new AppError('supplier_unconfigured', 'Original supplier is unavailable.', 503);
     const pending = { ...record, status: 'cancelling' as const };

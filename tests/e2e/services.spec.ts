@@ -101,6 +101,7 @@ test('hotels book immediately and old request routes redirect', async ({ page })
   await expect(
     page
       .locator('article')
+      .filter({ has: page.getByRole('link', { name: 'Select', exact: true }) })
       .getByRole('img', { name: 'A bright hotel room with a spacious double bed' }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Select', exact: true }).first().click();
@@ -140,6 +141,7 @@ for (const service of ['cars', 'tours', 'visa'] as const) {
       await page.getByLabel('Drop-off date', { exact: true }).fill('2099-05-03');
     } else if (service === 'tours') {
       await page.getByLabel('Destination', { exact: true }).fill('Bali');
+      await page.getByLabel('Duration (days)', { exact: true }).fill('7');
       await page.getByLabel('Departure date', { exact: true }).fill('2099-05-01');
     } else {
       await page.getByRole('button', { name: 'Document review', exact: false }).click();

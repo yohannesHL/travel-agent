@@ -65,3 +65,105 @@ try {
   if (createdId)
     await fetch(`${base}/api/destinations/${createdId}`, { method: 'DELETE', headers });
 }
+
+const catalogue = await fetch(`${base}/api/service-listings?locale=en&limit=100`).then((r) =>
+  r.json(),
+);
+for (const service of ['hotels', 'tours', 'cars', 'visa']) {
+  assert.ok(
+    catalogue.docs.some((item) => item.service === service),
+    `${service} must have seeded listings`,
+  );
+}
+const {
+  id: _listingId,
+  createdAt: _listingCreated,
+  updatedAt: _listingUpdated,
+  ...listing
+} = catalogue.docs[0];
+listing.searchTerms = listing.searchTerms.map(({ label }) => ({ label }));
+listing.slug = `private-listing-${randomUUID()}`;
+listing.title = 'Private catalogue draft';
+listing._status = 'draft';
+let listingId;
+try {
+  assert.equal(
+    (
+      await fetch(`${base}/api/service-listings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(listing),
+      })
+    ).status,
+    403,
+  );
+  const draft = await fetch(`${base}/api/service-listings?draft=true`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(listing),
+  });
+  assert.equal(draft.status, 201, draft.status === 201 ? undefined : await draft.text());
+  listingId = (await draft.json()).doc.id;
+  assert.equal((await fetch(`${base}/api/service-listings/${listingId}?draft=true`)).status, 404);
+  const published = await fetch(`${base}/api/service-listings/${listingId}?locale=en`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({
+      ...listing,
+      _status: 'published',
+      title: 'Published catalogue listing',
+      unitPrice: { amount: 1234500, currency: 'ETB' },
+    }),
+  });
+  assert.equal(
+    published.status,
+    200,
+    published.status === 200 ? undefined : await published.text(),
+  );
+  const publicListing = await fetch(`${base}/api/service-listings/${listingId}?locale=all`).then(
+    (r) => r.json(),
+  );
+  assert.equal(publicListing.title.en, 'Published catalogue listing');
+  assert.equal(publicListing.unitPrice.amount, 1234500);
+  assert.equal(
+    (
+      await fetch(`${base}/api/service-listings/${listingId}?locale=fr`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({
+          title: 'Service publié',
+          description: 'Description du service',
+          location: 'Addis-Abeba',
+          imageAlt: 'Hébergement',
+          _status: 'published',
+        }),
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (await fetch(`${base}/api/service-listings/${listingId}?locale=fr`).then((r) => r.json()))
+      .title,
+    'Service publié',
+  );
+  assert.equal(
+    (
+      await fetch(`${base}/api/service-listings/${listingId}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ available: false }),
+      })
+    ).status,
+    200,
+  );
+  const available = await fetch(
+    `${base}/api/service-listings?where[slug][equals]=${listing.slug}&where[available][equals]=true`,
+  ).then((r) => r.json());
+  assert.equal(available.totalDocs, 0);
+  console.log(
+    'CMS service listings passed: four categories, editor publishing, localized prices/content, draft isolation, availability and anonymous write denial.',
+  );
+} finally {
+  if (listingId)
+    await fetch(`${base}/api/service-listings/${listingId}`, { method: 'DELETE', headers });
+}

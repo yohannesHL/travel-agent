@@ -3,7 +3,16 @@ import { flightPassengerSchema, flightSegmentSchema } from './flights';
 import { moneySchema } from './money';
 import { detailsSchema, type ServiceKind, serviceKindSchema } from './services';
 
-export const reservationSearchSchema = detailsSchema.superRefine((input, ctx) => {
+export const reservationSelectionSchema = detailsSchema.and(
+  z.object({
+    listingId: z
+      .string()
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+      .max(160)
+      .optional(),
+  }),
+);
+export const reservationSearchSchema = reservationSelectionSchema.superRefine((input, ctx) => {
   const d = input.details as Record<string, unknown>;
   for (const key of [
     'departureDate',
@@ -58,7 +67,7 @@ export const reservationOfferSchema = z.object({
   image: offerImageSchema.optional(),
   total: moneySchema,
   expiresAt: z.iso.datetime(),
-  search: detailsSchema,
+  search: reservationSelectionSchema,
   segments: z.array(flightSegmentSchema).default([]),
 });
 export type ReservationOffer = z.infer<typeof reservationOfferSchema>;
