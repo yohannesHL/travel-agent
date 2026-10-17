@@ -8,7 +8,7 @@ import {
 } from '@travel/contracts';
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { type Env, user } from './app';
+import { type Env, owner, user } from './app';
 import type { ReservationProvider } from './integrations/reservations';
 import { AppError } from './providers';
 import type { Repository } from './repository';
@@ -34,14 +34,14 @@ export function registerReservationRoutes(
     ),
   );
   app.post('/v1/offers/search', async (c) => {
-    const account = user(c);
+    const identity = owner(c);
     const input = reservationSearchSchema.parse(await c.req.json());
     const offers = z.array(reservationOfferSchema).parse(await supplier().search(input));
-    await repository.saveOffers(account.id, offers);
+    await repository.saveOffers(identity, offers);
     return c.json(offers);
   });
   app.get('/v1/offers/:id', async (c) => {
-    const offer = await repository.offer(z.uuid().parse(c.req.param('id')), user(c).id);
+    const offer = await repository.offer(z.uuid().parse(c.req.param('id')), owner(c));
     if (!offer) throw new AppError('not_found', 'Option not found.', 404);
     if (Date.parse(offer.expiresAt) <= Date.now())
       throw new AppError('offer_expired', 'Search again for current availability.', 409);

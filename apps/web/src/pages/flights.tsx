@@ -8,22 +8,20 @@ import { formatMoney } from '@travel/i18n';
 import { ArrowRight, Plane } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { FlightSearchForm, flightQuery, flightValues } from '../flight-search';
-import { api, ErrorMessage, useLocale, useUser } from '../lib';
+import { Link, useSearchParams } from 'react-router-dom';
+import { FlightSearchForm, flightValues } from '../flight-search';
+import { api, ErrorMessage, useLocale } from '../lib';
 
 export function Flights() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const user = useUser();
   const [search] = useSearchParams();
-  const navigate = useNavigate();
   const searched = useRef('');
   const find = useMutation({ mutationFn: (input: ReservationSearch) => api.searchOffers(input) });
   const { mutate } = find;
   const query = search.toString();
   useEffect(() => {
-    if (!user.data || search.get('autoSearch') !== '1' || searched.current === query) return;
+    if (search.get('autoSearch') !== '1' || searched.current === query) return;
     const parsed = reservationSearchSchema.safeParse({
       service: 'flights',
       details: serviceDetailsFromValues('flights', flightValues(search)),
@@ -32,7 +30,7 @@ export function Flights() {
       searched.current = query;
       mutate(parsed.data);
     }
-  }, [user.data, query, search, mutate]);
+  }, [query, search, mutate]);
   return (
     <div className="section page flights-page">
       <div className="flight-page-heading">
@@ -48,29 +46,15 @@ export function Flights() {
           <FlightSearchForm
             key={query}
             initialValues={flightValues(search)}
-            pending={find.isPending || user.isPending}
+            pending={find.isPending}
             onSearch={(values) => {
               const parsed = reservationSearchSchema.parse({
                 service: 'flights',
                 details: serviceDetailsFromValues('flights', values),
               });
-              if (!user.data) {
-                navigate(`/account?returnTo=${encodeURIComponent(flightQuery(values))}`);
-                return;
-              }
               find.mutate(parsed);
             }}
           />
-          {!user.isPending && !user.data && (
-            <Link
-              className="text-link flight-signin"
-              to={`/account?returnTo=${encodeURIComponent(`/services/flights${query ? `?${query}` : ''}`)}`}
-            >
-              {t('signIn')}
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          )}
-          <ErrorMessage error={user.error} />
         </aside>
         <section className="flight-results" aria-live="polite" aria-busy={find.isPending}>
           <ErrorMessage error={find.error} />

@@ -56,3 +56,12 @@ This supersedes the earlier request/quote workflow verification above.
 - `expo install --check` passed after updating Expo to 57.0.30 and Expo Router to 57.0.28. iOS and Android Hermes exports passed. No physical-device or simulator run was performed.
 - Customer and staff preview processes run on `http://127.0.0.1:5186` and `http://127.0.0.1:5187`, using the API on port 4017 and Mockoon on 4010. Default documented development ports remain 5173/5174/4000. The alternate preview ports avoid unrelated local projects.
 - The existing non-blocking customer bundle-size warning remains (about 611 kB / 186 kB gzip). Staff builds independently at about 480 kB / 147 kB gzip. No supplier, payment or CMS integration was changed.
+
+## Guest browsing and checkout-only sign-in — 17 October 2026
+
+- Removed sign-in gates from flight/hotel/tour/car/visa searches and itinerary creation/editing in React and Expo. Selecting an offer opens account sign-in only at checkout, then resumes that exact offer. Existing reservations, cancellation and operational staff data remain authenticated.
+- Guest offers and itineraries use an opaque credential, hashed for persistence. Browser cookies are HttpOnly; Expo keeps the credential in SecureStore. Successful registration/login transfers guest records into the account. Repository writes verify current ownership so an in-flight guest write cannot modify a transferred trip.
+- Reviewed and applied migration `0003_modern_jack_flag` to a new disposable PostgreSQL 17 database. Each offer/trip must have exactly one owner: an account or a guest hash. Existing owned rows are preserved. No live database was migrated.
+- `pnpm check` passed with the disposable database: all lint/type checks, 30 tests including PostgreSQL persistence/transfer/concurrent booking checks, and API/customer/staff builds.
+- All 14 Playwright journeys passed on desktop and phone viewports, including anonymous flight/hotel search, checkout sign-up with the selected offer retained, required passports, guest itinerary edits across reload and account creation, and separate staff access.
+- Expo compatibility check and iOS/Android Hermes exports passed. No physical device was exercised. The preview remains on ports 5186/5187 with API 4017; no live supplier or payment mode was enabled.

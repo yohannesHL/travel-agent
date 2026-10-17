@@ -12,13 +12,12 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { DestinationCard } from '../components';
 import { FlightSearchForm, flightQuery } from '../flight-search';
-import { api, ErrorMessage, Loading, useLocale, useUser } from '../lib';
+import { api, ErrorMessage, Loading, useLocale } from '../lib';
 
 export function Landing() {
   const { t } = useTranslation();
   const locale = useLocale();
   const navigate = useNavigate();
-  const user = useUser();
   const destinations = useQuery({
     queryKey: ['destinations', locale],
     queryFn: () => api.destinations(locale),
@@ -43,13 +42,7 @@ export function Landing() {
               <span className="signature-code">ADD</span>
             </div>
           </div>
-          <FlightSearchForm
-            pending={user.isPending}
-            onSearch={(values) => {
-              const route = flightQuery(values);
-              navigate(user.data ? route : `/account?returnTo=${encodeURIComponent(route)}`);
-            }}
-          />
+          <FlightSearchForm onSearch={(values) => navigate(flightQuery(values))} />
         </div>
       </section>
       <section className="route-section section">

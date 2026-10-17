@@ -30,3 +30,7 @@ Ship environment examples, local PostgreSQL Compose configuration, generated app
 
 This is a runnable development foundation, not a live travel seller. Supplier inventory, payments, password recovery, email verification, notifications, live agent/AI integrations, production rate limiting and native store distribution need product-specific implementation and credentials. Marketing pages are currently client-rendered; add prerendering or SSR before SEO-sensitive launch. CMS edits appear through live API fetches; no Hugo build exists.
 
+
+## Guest browsing
+
+Shopping and itinerary planning work before account creation. Hono uses a hashed guest credential for ownership until login, then transfers offers and drafts into the authenticated account. PostgreSQL migration `0003` permits either a user owner or a guest hash, with a constraint requiring exactly one. Booking records always require an account, and existing ownership, passport validation, price revalidation and idempotency checks still apply. Native clients store guest credentials in SecureStore; browser guest cookies are HttpOnly.

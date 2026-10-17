@@ -7,12 +7,14 @@ it('sends native session tokens and excludes browser cookies', async () => {
     baseUrl: 'https://api.example/',
     mobile: true,
     token: async () => 'session-token',
+    guestToken: async () => 'guest-token',
     fetch: fetcher,
   });
   await client.destinations('fr', { q: 'rice & coast' });
   const [url, options] = fetcher.mock.calls[0] ?? [];
   expect(url).toBe('https://api.example/v1/destinations?locale=fr&q=rice+%26+coast');
   expect(new Headers(options?.headers).get('Authorization')).toBe('Bearer session-token');
+  expect(new Headers(options?.headers).get('X-Guest-Token')).toBe('guest-token');
   expect(options?.credentials).toBe('omit');
 });
 it('preserves structured API errors', async () => {

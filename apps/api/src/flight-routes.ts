@@ -15,14 +15,11 @@ export function registerFlightRoutes(app: Hono<Env>, provider?: FlightShoppingPr
       );
     return provider;
   };
-  // Search requires an account to avoid exposing a supplier-funded endpoint anonymously.
   app.post('/v1/flights/search', async (c) => {
-    user(c);
     const input = flightSearchSchema.parse(await c.req.json());
     return c.json(await shopping().search(input));
   });
   app.get('/v1/flights/offers/:id', async (c) => {
-    user(c);
     const id = z
       .string()
       .regex(/^off_[A-Za-z0-9]+$/)

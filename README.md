@@ -17,7 +17,7 @@ pnpm dev
 - Hono API health: <http://localhost:4000/health>
 - Mockoon supplier API: <http://127.0.0.1:4010/health>
 
-Create an account from **Sign in → Create account**, explore a destination, create an itinerary, edit its day titles/notes, or use Services to search availability, select an option, enter traveller details and confirm a booking. Flights require passport details. View or cancel reservations under My bookings. English and French are available in the header. Demo accounts, sessions, trips and bookings are held in memory and reset when the API restarts.
+Browse destinations, create and edit itineraries, or search flights, hotels, tours, cars and visa services without an account. Sign in or create an account only when selecting an offer to purchase; the selected offer and guest plans carry into the account. Flights require passport details at checkout. Existing reservations and staff tools remain private. View or cancel reservations under My bookings. English and French are available in the header. Demo sessions, trips and bookings are held in memory and reset when the API restarts.
 
 The included name, visual identity, copy and destination prices are sample content. Images use external Unsplash URLs; replace them with your own licensed media before launch.
 
@@ -135,6 +135,6 @@ The agency is positioned as a licensed air-ticket issuer in Ethiopia, with inter
 - `pnpm dev:staff` starts the staff app independently. Configure its `VITE_API_URL` and include its origin in the API’s `WEB_ORIGINS`.
 - Expo provides the same search, checkout and booking-history journey.
 
-Run `pnpm db:migrate` when using PostgreSQL; migration `0002` adds owned offers and reservations with unique operation/offer IDs. Old request tables remain for historical data; quote/accept/fulfil routes are removed and old request URLs redirect to bookings.
+Run `pnpm db:migrate` when using PostgreSQL; migration `0002` adds offers and reservations with unique operation/offer IDs, and `0003` adds isolated guest ownership and transfer on sign-in. Old request tables remain for historical data; quote/accept/fulfil routes are removed and old request URLs redirect to bookings.
 
 See [booking integrations and staff setup](docs/service-integrations.md). Start with Duffel for flight API onboarding, consider Ethiopian Airlines NDC for a direct channel, Hotelbeds/Expedia Rapid for hotels and CarTrawler for cars. Supplier approval, credentials and payment/ticketing integration are still required for live operation.

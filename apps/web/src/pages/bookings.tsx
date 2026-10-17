@@ -10,7 +10,7 @@ import {
 import { formatMoney } from '@travel/i18n';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api, ErrorMessage, Loading, queryClient, useLocale, useUser } from '../lib';
 
 export function OfferSummary({ offer }: { offer: ReservationOffer }) {
@@ -45,13 +45,7 @@ export function CheckoutPage() {
   });
   if (user.isPending) return <Loading />;
   if (!user.data)
-    return (
-      <div className="section page">
-        <Link className="button" to={`/account?returnTo=/checkout/${id}`}>
-          {t('signIn')}
-        </Link>
-      </div>
-    );
+    return <Navigate to={`/account?returnTo=${encodeURIComponent(`/checkout/${id}`)}`} replace />;
   if (offer.isPending) return <Loading />;
   return offer.data ? (
     <CheckoutForm key={id} offer={offer.data} name={user.data.name} email={user.data.email} />

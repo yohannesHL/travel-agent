@@ -6,25 +6,19 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { EmptyTrips } from '../components';
-import { api, ErrorMessage, Loading, queryClient, useLocale, useUser } from '../lib';
+import { api, ErrorMessage, Loading, queryClient, useLocale } from '../lib';
 
 export function Trips() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const user = useUser();
-  const trips = useQuery({ queryKey: ['trips'], queryFn: api.trips, enabled: !!user.data });
-  if (user.isPending) return <Loading />;
+  const trips = useQuery({ queryKey: ['trips'], queryFn: api.trips });
   return (
     <div className="section page">
       <p className="eyebrow">{t('trips')}</p>
       <h1>{t('tripsTitle')}</h1>
       <p className="lead">{t('tripsText')}</p>
-      <ErrorMessage error={user.error ?? trips.error} />
-      {!user.data ? (
-        <Link className="button" to="/account?returnTo=/trips">
-          {t('signIn')}
-        </Link>
-      ) : trips.isPending ? (
+      <ErrorMessage error={trips.error} />
+      {trips.isPending ? (
         <Loading />
       ) : trips.data?.length === 0 ? (
         <EmptyTrips />
@@ -52,22 +46,10 @@ export function Trips() {
 export function TripPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
-  const user = useUser();
   const trip = useQuery({
     queryKey: ['trip', id],
     queryFn: () => api.trip(id),
-    enabled: !!user.data,
   });
-  if (user.isPending) return <Loading />;
-  if (!user.data)
-    return (
-      <div className="section">
-        <ErrorMessage error={user.error} />
-        <Link className="button" to={`/account?returnTo=/trips/${id}`}>
-          {t('signIn')}
-        </Link>
-      </div>
-    );
   if (trip.isPending) return <Loading />;
   if (!trip.data)
     return (

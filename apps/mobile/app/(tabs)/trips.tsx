@@ -3,24 +3,19 @@ import { formatDate } from '@travel/i18n';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
-import { api, useLocale, useUser } from '../../src/lib';
+import { api, useLocale } from '../../src/lib';
 import { Body, Button, ErrorMessage, Loading, Screen, styles, Title } from '../../src/ui';
 
 export default function Trips() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const user = useUser();
   const router = useRouter();
-  const trips = useQuery({ queryKey: ['trips'], queryFn: api.trips, enabled: !!user.data });
+  const trips = useQuery({ queryKey: ['trips'], queryFn: api.trips });
   return (
     <Screen>
       <Title>{t('tripsTitle')}</Title>
       <Body>{t('tripsText')}</Body>
-      {user.isPending ? (
-        <Loading />
-      ) : !user.data ? (
-        <Button title={t('signIn')} onPress={() => router.push('/(tabs)/account')} />
-      ) : trips.isPending ? (
+      {trips.isPending ? (
         <Loading />
       ) : trips.data?.length === 0 ? (
         <>
@@ -44,7 +39,7 @@ export default function Trips() {
           </Pressable>
         ))
       )}
-      <ErrorMessage error={user.error ?? trips.error} />
+      <ErrorMessage error={trips.error} />
     </Screen>
   );
 }

@@ -59,7 +59,7 @@ export const updateTripSchema = z.object({
 });
 export const tripSchema = z.object({
   id: z.uuid(),
-  userId: z.uuid(),
+  userId: z.uuid().nullable(),
   destinationSlug: z.string(),
   title: z.string(),
   startDate: z.iso.date(),

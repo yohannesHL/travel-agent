@@ -8,7 +8,7 @@ import {
   travellerCount,
 } from '@travel/contracts';
 import { randomUUID } from 'expo-crypto';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
@@ -32,11 +32,7 @@ export default function Checkout() {
       </Screen>
     );
   if (!user.data)
-    return (
-      <Screen>
-        <Button title={t('signIn')} onPress={() => router.push('/(tabs)/account')} />
-      </Screen>
-    );
+    return <Redirect href={{ pathname: '/(tabs)/account', params: { checkoutId: id } }} />;
   if (offer.isPending)
     return (
       <Screen>

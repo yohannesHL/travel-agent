@@ -140,7 +140,8 @@ describe('direct reservations', () => {
     );
     expect((await call('/staff/reservations', 'GET', undefined, other.token)).status).toBe(403);
     expect(await (await call('/reservations', 'GET', undefined, other.token)).json()).toEqual([]);
-    expect((await call('/offers/search', 'POST', search)).status).toBe(401);
+    expect((await call('/offers/search', 'POST', search)).status).toBe(200);
+    expect((await call('/reservations', 'POST', checkout())).status).toBe(401);
   });
   it('issues once for concurrent submits, retries and new operation keys for the same offer; stores no passports', async () => {
     const { call, owner, provider, repository } = await fixture();
