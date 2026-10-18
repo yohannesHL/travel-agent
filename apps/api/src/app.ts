@@ -43,6 +43,9 @@ type Options = {
   flightShopping?: FlightShoppingProvider;
   reservations?: ReservationProvider | ReservationProviders;
   serviceCatalog?: ServiceCatalog;
+  mediaBaseUrl?: string;
+  publicApiUrl?: string;
+  mediaFetch?: typeof fetch;
 };
 const SESSION_DAYS = 7;
 export const user = (c: Context<Env>) => {
@@ -50,6 +53,45 @@ export const user = (c: Context<Env>) => {
   if (!value) throw new AppError('unauthorized', 'Please sign in to continue.', 401);
   return value;
 };
+
+const mediaPathPrefix = '/api/media/file/';
+const supportedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+
+function validMediaFilename(filename: string) {
+  return (
+    filename.length <= 255 &&
+    !filename.includes('/') &&
+    !filename.includes('\\') &&
+    filename !== '.' &&
+    filename !== '..' &&
+    /\.(?:jpe?g|png|webp|avif)$/i.test(filename)
+  );
+}
+
+function rewriteCmsMediaUrls<T>(value: T, cmsBaseUrl: string, apiOrigin: string): T {
+  const cmsOrigin = new URL(cmsBaseUrl).origin;
+  if (typeof value === 'string') {
+    try {
+      const asset = new URL(value);
+      if (asset.origin !== cmsOrigin || !asset.pathname.startsWith(mediaPathPrefix)) return value;
+      const filename = decodeURIComponent(asset.pathname.slice(mediaPathPrefix.length));
+      if (!validMediaFilename(filename)) return value;
+      return new URL(`/v1/media/${encodeURIComponent(filename)}`, apiOrigin).href as T;
+    } catch {
+      return value;
+    }
+  }
+  if (Array.isArray(value))
+    return value.map((item) => rewriteCmsMediaUrls(item, cmsBaseUrl, apiOrigin)) as T;
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        rewriteCmsMediaUrls(item, cmsBaseUrl, apiOrigin),
+      ]),
+    ) as T;
+  return value;
+}
 
 export function createApp({
   repository,
@@ -60,6 +102,9 @@ export function createApp({
   flightShopping,
   reservations,
   serviceCatalog = demoServiceCatalog,
+  mediaBaseUrl,
+  publicApiUrl,
+  mediaFetch = fetch,
 }: Options) {
   const app = new Hono<Env>();
   const authAttempts = new Map<string, { count: number; until: number }>();
@@ -76,6 +121,11 @@ export function createApp({
     if (++attempt.count > 10)
       throw new AppError('rate_limited', 'Too many authentication attempts.', 429);
   }
+  app.use('/v1/media/*', async (c, next) => {
+    await next();
+    c.res.headers.set('Cache-Control', 'public, max-age=300');
+    c.res.headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+  });
   app.use('*', secureHeaders());
   app.use(
     '*',
@@ -160,6 +210,33 @@ export function createApp({
     return c.json({ status: 'ok', bookingMode: reservations?.id ?? provider.mode });
   });
 
+  if (mediaBaseUrl) {
+    app.get('/v1/media/:filename', async (c) => {
+      const filename = c.req.param('filename');
+      if (!validMediaFilename(filename)) throw new AppError('not_found', 'Image not found.', 404);
+      let upstream: Response;
+      try {
+        upstream = await mediaFetch(
+          new URL(`${mediaPathPrefix}${encodeURIComponent(filename)}`, mediaBaseUrl),
+          { signal: AbortSignal.timeout(10_000) },
+        );
+      } catch {
+        throw new AppError('content_unavailable', 'Image is temporarily unavailable.', 503);
+      }
+      if (upstream.status === 404) throw new AppError('not_found', 'Image not found.', 404);
+      if (!upstream.ok || !upstream.body)
+        throw new AppError('content_unavailable', 'Image is temporarily unavailable.', 503);
+      const contentType = upstream.headers.get('content-type')?.split(';', 1)[0]?.toLowerCase();
+      if (!contentType || !supportedImageTypes.has(contentType))
+        throw new AppError('not_found', 'Image not found.', 404);
+      c.header('Content-Type', contentType);
+      c.header('Cache-Control', 'public, max-age=300');
+      c.header('Cross-Origin-Resource-Policy', 'cross-origin');
+      c.header('X-Content-Type-Options', 'nosniff');
+      return c.body(upstream.body);
+    });
+  }
+
   async function session(c: Context<Env>, account: User, created = false) {
     const guestHash = c.get('guestHash');
     if (guestHash) await repository.claimGuest(guestHash, account.id);
@@ -220,22 +297,30 @@ export function createApp({
   });
   app.get('/v1/service-listings', async (c) => {
     const service = managedServiceSchema.parse(c.req.query('service'));
-    return c.json(await serviceCatalog.listings(service));
+    const listings = await serviceCatalog.listings(service);
+    return c.json(
+      mediaBaseUrl
+        ? rewriteCmsMediaUrls(listings, mediaBaseUrl, new URL(publicApiUrl ?? c.req.url).origin)
+        : listings,
+    );
   });
   app.get('/v1/destinations', async (c) => {
     const locale = localeSchema.parse(c.req.query('locale') ?? 'en');
     const q = (c.req.query('q') ?? '').trim().toLocaleLowerCase(locale);
     const region = z.enum(['europe', 'asia', 'africa']).optional().parse(c.req.query('region'));
     const destinations = await content.destinations(locale);
+    const filtered = destinations.filter(
+      (item) =>
+        (!region || item.region === region) &&
+        (!q ||
+          `${item.name} ${item.country} ${item.tags.join(' ')}`
+            .toLocaleLowerCase(locale)
+            .includes(q)),
+    );
     return c.json(
-      destinations.filter(
-        (item) =>
-          (!region || item.region === region) &&
-          (!q ||
-            `${item.name} ${item.country} ${item.tags.join(' ')}`
-              .toLocaleLowerCase(locale)
-              .includes(q)),
-      ),
+      mediaBaseUrl
+        ? rewriteCmsMediaUrls(filtered, mediaBaseUrl, new URL(publicApiUrl ?? c.req.url).origin)
+        : filtered,
     );
   });
   app.get('/v1/destinations/:slug', async (c) => {
@@ -244,7 +329,11 @@ export function createApp({
       (item) => item.slug === c.req.param('slug'),
     );
     if (!destination) throw new AppError('not_found', 'Destination not found.', 404);
-    return c.json(destination);
+    return c.json(
+      mediaBaseUrl
+        ? rewriteCmsMediaUrls(destination, mediaBaseUrl, new URL(publicApiUrl ?? c.req.url).origin)
+        : destination,
+    );
   });
   app.get('/v1/trips', async (c) => c.json(await repository.trips(owner(c))));
   app.post('/v1/trips', async (c) => {

@@ -54,6 +54,8 @@ const app = createApp({
   provider: bookingProvider('unconfigured'),
   origins: config.origins,
   production: config.NODE_ENV === 'production',
+  mediaBaseUrl: config.CONTENT_MODE === 'cms' ? config.CMS_URL : undefined,
+  publicApiUrl: config.PUBLIC_API_URL,
 });
 const server = serve({ fetch: app.fetch, port: config.PORT, hostname: '0.0.0.0' }, ({ port }) =>
   console.log(

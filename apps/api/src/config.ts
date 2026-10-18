@@ -17,6 +17,7 @@ const schema = z.object({
   DEMO_STAFF_PASSWORD: z.string().min(12).max(128).optional(),
   DATABASE_URL: z.string().optional(),
   CMS_URL: z.url().default('http://localhost:3001'),
+  PUBLIC_API_URL: z.url().optional(),
   WEB_ORIGINS: z
     .string()
     .default('http://localhost:5173,http://localhost:5174,http://localhost:8081'),
@@ -46,5 +47,11 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const origins = config.WEB_ORIGINS.split(',').map((origin) => new URL(origin.trim()).origin);
   if (config.NODE_ENV === 'production' && origins.some((origin) => !origin.startsWith('https://')))
     throw new Error('Production web origins must use HTTPS.');
+  if (
+    config.NODE_ENV === 'production' &&
+    config.PUBLIC_API_URL &&
+    !config.PUBLIC_API_URL.startsWith('https://')
+  )
+    throw new Error('Production public API URLs must use HTTPS.');
   return { ...config, origins };
 }

@@ -4,6 +4,7 @@ import { createApp } from './app';
 import { readConfig } from './config';
 import { bookingProvider, demoContent } from './providers';
 import { MemoryRepository } from './repository';
+import { demoServiceCatalog } from './service-catalog';
 
 function fixture(mode: 'demo' | 'unconfigured' = 'demo') {
   const repository = new MemoryRepository();
@@ -46,6 +47,59 @@ function fixture(mode: 'demo' | 'unconfigured' = 'demo') {
 }
 
 describe('travel API public journeys', () => {
+  it('serves CMS images through the configured API URL', async () => {
+    const [sampleListing] = await demoServiceCatalog.listings('hotels');
+    const [sampleDestination] = await demoContent.destinations('en');
+    if (!sampleListing || !sampleDestination) throw new Error('Missing demo fixture content.');
+    const cmsListing = {
+      ...sampleListing,
+      image: { ...sampleListing.image, url: 'http://cms.local/api/media/file/hotels-city.jpg' },
+    };
+    const cmsDestination = {
+      ...sampleDestination,
+      image: 'http://cms.local/api/media/file/tours-bali.jpg',
+    };
+    let fetchedMediaUrl = '';
+    const app = createApp({
+      repository: new MemoryRepository(),
+      content: {
+        async destinations() {
+          return [cmsDestination];
+        },
+      },
+      provider: bookingProvider('demo'),
+      origins: ['https://web.example'],
+      serviceCatalog: {
+        async listings() {
+          return [cmsListing];
+        },
+      },
+      mediaBaseUrl: 'http://cms.local',
+      publicApiUrl: 'https://api.example',
+      mediaFetch: async (input) => {
+        fetchedMediaUrl = String(input);
+        return new Response('image-data', { headers: { 'Content-Type': 'image/jpeg' } });
+      },
+    });
+
+    const listings = await app.request('https://api.example/v1/service-listings?service=hotels');
+    expect((await listings.json())[0].image.url).toBe(
+      'https://api.example/v1/media/hotels-city.jpg',
+    );
+    const destinations = await app.request('https://api.example/v1/destinations?locale=en');
+    expect((await destinations.json())[0].image).toBe(
+      'https://api.example/v1/media/tours-bali.jpg',
+    );
+
+    const image = await app.request('https://api.example/v1/media/hotels-city.jpg');
+    expect(image.status).toBe(200);
+    expect(image.headers.get('content-type')).toBe('image/jpeg');
+    expect(image.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+    expect(image.headers.get('cache-control')).toBe('public, max-age=300');
+    expect(await image.text()).toBe('image-data');
+    expect(fetchedMediaUrl).toBe('http://cms.local/api/media/file/hotels-city.jpg');
+  });
+
   it('returns translated, filtered destinations', async () => {
     const { call } = fixture();
     const response = await call('/v1/destinations?locale=fr&q=Japon&region=asia');
