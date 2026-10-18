@@ -12,6 +12,8 @@ const children = [
       '@travel/web',
       '--filter',
       '@travel/staff',
+      '--filter',
+      '@travel/cms',
       'dev',
     ],
     {
