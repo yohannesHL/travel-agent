@@ -3,7 +3,7 @@ import {
   reservationSearchSchema,
   serviceDetailsFromValues,
 } from '@travel/contracts';
-import { ArrowRight, ArrowRightLeft, Plane } from 'lucide-react';
+import { ArrowRight, ArrowRightLeft, ChevronDown, Plane } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type CalendarRange, calendarToday, DatePicker } from './date-picker';
@@ -23,6 +23,128 @@ export function flightValues(search = new URLSearchParams()) {
 export function flightQuery(values: Record<string, string>) {
   return `/services/flights?${new URLSearchParams({ ...values, autoSearch: '1' })}`;
 }
+
+const airportCodes = ['ADD', 'LHR', 'DXB', 'NBO', 'JED', 'DPS', 'FCO'];
+
+function AirportField({
+  label,
+  name,
+  placeholder,
+  value,
+  onChange,
+  align = 'start',
+}: {
+  label: string;
+  name: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  align?: 'start' | 'end';
+}) {
+  const { t } = useTranslation();
+  const listboxId = useId();
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [searchText, setSearchText] = useState('');
+  const query = searchText.trim().toLowerCase();
+  const options = airportCodes.filter((code) => {
+    const city = t(`city_${code}`).toLowerCase();
+    return !query || code.toLowerCase().includes(query) || city.includes(query);
+  });
+  const activeCode = activeIndex >= 0 ? options[activeIndex] : undefined;
+
+  return (
+    <div className="airport-field">
+      <span>{label}</span>
+      <span
+        className={`airport-code-control${align === 'end' ? ' airport-code-control--end' : ''}`}
+      >
+        <input
+          aria-label={label}
+          aria-autocomplete="list"
+          aria-controls={open && options.length ? listboxId : undefined}
+          aria-expanded={open && options.length > 0}
+          aria-activedescendant={activeCode ? `${listboxId}-${activeCode}` : undefined}
+          aria-haspopup="listbox"
+          autoComplete="off"
+          maxLength={3}
+          name={name}
+          onBlur={() => setOpen(false)}
+          onChange={(event) => {
+            onChange(event.target.value.toUpperCase());
+            setSearchText(event.target.value);
+            setActiveIndex(-1);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            setSearchText('');
+            setActiveIndex(-1);
+            setOpen(true);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown' && options.length) {
+              event.preventDefault();
+              setOpen(true);
+              setActiveIndex((index) => (index < 0 ? 0 : Math.min(index + 1, options.length - 1)));
+            } else if (event.key === 'ArrowUp' && options.length) {
+              event.preventDefault();
+              setOpen(true);
+              setActiveIndex((index) => (index < 0 ? options.length - 1 : Math.max(index - 1, 0)));
+            } else if (event.key === 'Enter' && open && activeCode) {
+              event.preventDefault();
+              onChange(activeCode);
+              setSearchText('');
+              setOpen(false);
+              setActiveIndex(-1);
+            } else if (event.key === 'Escape') {
+              setOpen(false);
+              setActiveIndex(-1);
+            }
+          }}
+          pattern="[A-Z]{3}"
+          placeholder={placeholder}
+          required
+          role="combobox"
+          value={value}
+        />
+        <ChevronDown className="flight-control-chevron" size={14} aria-hidden="true" />
+        {open && options.length > 0 && (
+          <div
+            className="airport-suggestions"
+            id={listboxId}
+            role="listbox"
+            aria-label={`${label} airport suggestions`}
+          >
+            {options.map((code, index) => (
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-selected={index === activeIndex}
+                className={`airport-suggestion${index === activeIndex ? ' is-active' : ''}`}
+                id={`${listboxId}-${code}`}
+                key={code}
+                onClick={() => {
+                  onChange(code);
+                  setSearchText('');
+                  setOpen(false);
+                  setActiveIndex(-1);
+                }}
+                onPointerDown={(event) => event.preventDefault()}
+                onMouseMove={() => setActiveIndex(index)}
+                role="option"
+              >
+                <span>{t(`city_${code}`)}</span>
+                <span className="airport-suggestion-code">{code}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </span>
+      {/* <small>{t(`city_${value}`, { defaultValue: ''})}</small> */}
+    </div>
+  );
+}
+
 export function FlightSearchForm({
   initialValues,
   onSearch,
@@ -77,13 +199,6 @@ export function FlightSearchForm({
         if (parsed.success) onSearch(values);
       }}
     >
-      <datalist id="airport-suggestions">
-        {['ADD', 'LHR', 'DXB', 'NBO', 'JED', 'DPS', 'FCO'].map((code) => (
-          <option key={code} value={code}>
-            {t(`city_${code}`)}
-          </option>
-        ))}
-      </datalist>
       <div className="flight-search-top">
         <span className="flight-form-title">
           <Plane size={19} aria-hidden="true" />
@@ -102,22 +217,13 @@ export function FlightSearchForm({
         </label>
       </div>
       <div className="flight-airports">
-        <label className="airport-field">
-          <span>{t('field_origin')}</span>
-          <input
-            aria-label={t('field_origin')}
-            name="origin"
-            required
-            pattern="[A-Z]{3}"
-            maxLength={3}
-            placeholder="ADD"
-            value={values.origin}
-            onChange={(e) => update('origin', e.target.value.toUpperCase())}
-            list="airport-suggestions"
-            autoComplete="off"
-          />
-          <small>{t(`city_${values.origin}`, { defaultValue: t('airportHelp') })}</small>
-        </label>
+        <AirportField
+          label={t('field_origin')}
+          name="origin"
+          placeholder="ADD"
+          value={values.origin ?? ''}
+          onChange={(value) => update('origin', value)}
+        />
         <button
           type="button"
           className="swap-airports"
@@ -136,22 +242,14 @@ export function FlightSearchForm({
         >
           <ArrowRightLeft size={18} aria-hidden="true" />
         </button>
-        <label className="airport-field">
-          <span>{t('field_destination')}</span>
-          <input
-            aria-label={t('field_destination')}
-            name="destination"
-            required
-            pattern="[A-Z]{3}"
-            maxLength={3}
-            placeholder="LHR"
-            value={values.destination}
-            onChange={(e) => update('destination', e.target.value.toUpperCase())}
-            list="airport-suggestions"
-            autoComplete="off"
-          />
-          <small>{t(`city_${values.destination}`, { defaultValue: t('airportHelp') })}</small>
-        </label>
+        <AirportField
+          label={t('field_destination')}
+          name="destination"
+          placeholder="LHR"
+          value={values.destination ?? ''}
+          onChange={(value) => update('destination', value)}
+          align="end"
+        />
       </div>
       <div className="flight-dates">
         <label className="field" htmlFor={`${dateId}-departure`}>
@@ -196,13 +294,16 @@ export function FlightSearchForm({
         </label>
         <label className="field">
           {t('field_cabin')}
-          <select value={values.cabin} onChange={(e) => update('cabin', e.target.value)}>
-            {['economy', 'premiumEconomy', 'business', 'first'].map((cabin) => (
-              <option key={cabin} value={cabin}>
-                {t(`option_${cabin}`)}
-              </option>
-            ))}
-          </select>
+          <span className="flight-select-control">
+            <select value={values.cabin} onChange={(e) => update('cabin', e.target.value)}>
+              {['economy', 'premiumEconomy', 'business', 'first'].map((cabin) => (
+                <option key={cabin} value={cabin}>
+                  {t(`option_${cabin}`)}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="flight-control-chevron" size={14} aria-hidden="true" />
+          </span>
         </label>
       </div>
       {invalid && (

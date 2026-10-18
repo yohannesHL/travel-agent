@@ -288,13 +288,9 @@
   margin: -44px 24px 0;
 }
 .service-page .flight-search {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr;
-  gap: 20px;
-  align-items: end;
+  display: block;
 }
 .service-page .flight-search-top {
-  grid-column: 1 / -1;
   margin: 0;
   padding-bottom: 14px;
 }
@@ -303,18 +299,12 @@
 }
 .service-page .flight-dates {
   margin: 0;
-  align-self: stretch;
-  align-items: end;
 }
 .service-page .flight-dates .field {
-  margin: 0;
+  margin-bottom: 18px;
 }
 .service-page .flight-submit {
-  grid-column: 3;
-  margin: 0;
-}
-.service-page .flight-search .error {
-  grid-column: 1 / -1;
+  margin-top: 0;
 }
 .service-page .flight-results:has(> :not(:empty)) {
   margin-top: 40px;
@@ -476,15 +466,6 @@
   }
   .header-actions {
     margin-left: auto;
-  }
-  .service-page .flight-search {
-    grid-template-columns: 1fr 1fr;
-  }
-  .service-page .flight-airports {
-    grid-column: 1 / -1;
-  }
-  .service-page .flight-submit {
-    grid-column: 2;
   }
 }
 @media (max-width: 850px) {
@@ -669,7 +650,6 @@
   }
   .service-page .flight-search {
     padding: 18px;
-    display: block;
   }
   .service-page .flight-search-top {
     margin-bottom: 16px;
