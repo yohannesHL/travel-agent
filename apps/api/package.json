@@ -13,12 +13,12 @@
     "staff:grant": "tsx src/grant-agent.ts"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.5",
+    "@hono/node-server": "2.1.6",
     "@travel/contracts": "workspace:*",
     "@travel/catalog": "workspace:*",
     "dotenv": "^17.2.3",
     "drizzle-orm": "0.45.4",
-    "hono": "4.13.13",
+    "hono": "4.13.16",
     "postgres": "3.4.9",
     "zod": "4.6.7"
   },
